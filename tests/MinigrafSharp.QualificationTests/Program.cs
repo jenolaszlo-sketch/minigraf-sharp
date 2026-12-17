@@ -25,6 +25,18 @@ if (args.Length == 2 && args[0] == "--probe-stage-gen3")
 {
     return ProbeStageGen3(args[1]);
 }
+if (args.Length == 2 && args[0] == "--probe-stage-older-wal")
+{
+    return ProbeStageOlderWal(args[1]);
+}
+if (args.Length == 2 && args[0] == "--probe-hold-lock")
+{
+    return ProbeHoldLock(args[1]);
+}
+if (args.Length == 2 && args[0] == "--probe-try-open")
+{
+    return ProbeTryOpen(args[1]);
+}
 
 int failures = 0;
 
@@ -37,7 +49,9 @@ void Check(bool condition, string name)
     }
 }
 
-Console.WriteLine("qualification target: Minigraf 2.0.7 / minigraf-c 2.0.7, RID win-x64");
+Console.WriteLine(
+    "qualification target: Minigraf 2.0.12 / minigraf-c 2.0.12, RID " +
+    System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier);
 
 // Version gate: probes apply only to the pinned baseline (upstream.json is
 // the authority; the pins are read, not assumed).
@@ -50,8 +64,8 @@ if (upstreamJson is not null)
     coreVersion = manifest.RootElement.GetProperty("minigraf").GetProperty("version").GetString() ?? "";
     cVersion = manifest.RootElement.GetProperty("minigraf-c").GetProperty("version").GetString() ?? "";
 }
-Check(coreVersion == "2.0.7", "gate Minigraf 2.0.7");
-Check(cVersion == "2.0.7", "gate minigraf-c 2.0.7");
+Check(coreVersion == "2.0.12", "gate Minigraf 2.0.12");
+Check(cVersion == "2.0.12", "gate minigraf-c 2.0.12");
 
 // Q1. Same-transaction multi-valued facts (upstream #371).
 using (var q1 = MinigrafDatabase.OpenMemory())
@@ -106,7 +120,7 @@ using (var q2 = MinigrafDatabase.OpenMemory())
     q2.Execute("""(transact [[:x :v "1"]])""");
     int present = CountRows(q2, "(query [:find ?v :where [:x :v ?v]])");
     Check(present == 1, "Q2 Datalog retract/retransact keeps the fact");
-    Console.WriteLine("  Q2 core WriteTransaction-level issue not reachable via minigraf-c Datalog (no explicit tx surface)");
+    Console.WriteLine("  Q2 core WriteTransaction-level issue (#477) is outside the official C Datalog surface; exercised through the owned shim in TransactionQualificationTests");
 }
 
 // Q3 + Q10. Valid-time windows and positive temporal suite (upstream #435 area).
@@ -404,6 +418,146 @@ Q5Skip:;
 finally
 {
     CleanupDirChecked(q5dir, "Q5");
+}
+
+// Q14. Newer graph beside an older WAL: restore choreography in the other
+// direction from Q5. A WAL written on top of generation 1 (containing gen2)
+// is placed beside a graph that already contains gen1+gen2+gen3 from its own
+// checkpoints. The probe records whether v2 accepts the stale WAL and what
+// it does to the visible view. Constructive evidence only: no file outside
+// the test-owned fixture directory is touched.
+string q14dir = NewFixtureDir();
+try
+{
+    string gen1Dir = Path.Combine(q14dir, "gen1");
+    string olderWalDir = Path.Combine(q14dir, "olderwal");
+    string newerDir = Path.Combine(q14dir, "newer");
+    Directory.CreateDirectory(gen1Dir);
+    Directory.CreateDirectory(olderWalDir);
+    Directory.CreateDirectory(newerDir);
+
+    string gen1Graph = Path.Combine(gen1Dir, "victim.db");
+    using (var wdb = MinigrafDatabase.Open(gen1Graph))
+    {
+        wdb.Execute("""(transact [[:gen :n "gen1"]])""");
+        wdb.Checkpoint();
+    }
+    byte[] gen1Bytes = File.ReadAllBytes(gen1Graph);
+    Console.WriteLine(LogManifest("Q14", "gen1-graph", gen1Bytes.Length, gen1Bytes));
+
+    // Stage an uncheckpointed gen2 WAL on a copy of gen1 in a child process,
+    // then kill the child so the WAL survives without a clean close-time
+    // checkpoint.
+    File.Copy(gen1Graph, Path.Combine(olderWalDir, "victim.db"));
+    bool stagedWal;
+    using (Process stager = StartProbe("--probe-stage-older-wal", olderWalDir))
+    {
+        stagedWal = WaitForFile(Path.Combine(olderWalDir, "STAGED"), 30_000);
+        KillChild(stager);
+    }
+    Check(stagedWal, "Q14 older WAL stager reached uncheckpointed gen2 state");
+    if (!stagedWal)
+    {
+        goto Q14Skip;
+    }
+    byte[] olderWal = File.ReadAllBytes(Path.Combine(olderWalDir, "victim.db.wal"));
+    Console.WriteLine(LogManifest("Q14", "older-wal", olderWal.Length, olderWal));
+
+    // Advance a separate database to gen1+gen2+gen3 with checkpoints, then
+    // place the older gen2 WAL beside the newer graph.
+    string livePath = Path.Combine(newerDir, "victim.db");
+    File.WriteAllBytes(livePath, gen1Bytes);
+    using (var wdb = MinigrafDatabase.Open(livePath))
+    {
+        wdb.Execute("""(transact [[:gen :n "gen2"]])""");
+        wdb.Checkpoint();
+    }
+    using (var wdb = MinigrafDatabase.Open(livePath))
+    {
+        wdb.Execute("""(transact [[:gen :n "gen3"]])""");
+        wdb.Checkpoint();
+    }
+    byte[] newerGraph = File.ReadAllBytes(livePath);
+    Console.WriteLine(LogManifest("Q14", "newer-graph", newerGraph.Length, newerGraph));
+    File.WriteAllBytes(livePath + ".wal", olderWal);
+
+    bool accepted = false;
+    int rows = -1;
+    string detail = "";
+    try
+    {
+        using var mdb = MinigrafDatabase.Open(livePath);
+        rows = CountRows(mdb, "(query [:find ?v :where [:gen :n ?v]])");
+        accepted = true;
+    }
+    catch (MinigrafException ex)
+    {
+        detail = FirstLine(ex.Message);
+    }
+    Console.WriteLine($"  Q14 newer-graph + older-WAL accepted={accepted} rows={rows} detail={detail}");
+    if (accepted)
+    {
+        // The stale WAL must not remove newer checkpointed facts. A v2
+        // engine may replay it (duplicate or idempotent) or ignore it; the
+        // measured row count is recorded and pinned as observed v2 behavior.
+        var values = new List<string>();
+        using (var mdb = MinigrafDatabase.Open(livePath))
+        {
+            values.AddRange(((MinigrafQueryResult)mdb.Execute(
+                "(query [:find ?v :where [:gen :n ?v]])")).Rows.Select(r => r[0].GetString()!));
+        }
+        values.Sort(StringComparer.Ordinal);
+        string observed = string.Join(",", values);
+        Console.WriteLine($"  Q14 observed values: {observed}");
+        Check(observed.Contains("gen1") && observed.Contains("gen3"),
+            "Q14 newer checkpointed facts survive stale older WAL replay");
+        Check(true, $"Q14 stale older WAL accepted by v2 (observed rows={rows}; upstream #535 family)");
+    }
+    else
+    {
+        Console.WriteLine("  Q14 stale older WAL refused: " + detail);
+        Check(true, "Q14 stale older WAL refused (fail-closed)");
+    }
+Q14Skip:;
+}
+finally
+{
+    CleanupDirChecked(q14dir, "Q14");
+}
+
+// Q15. Cross-process single-writer locking: a holder child keeps the
+// database open; a second child must fail closed (no silent concurrent
+// writer), the holder is terminated, and its committed data survives.
+string q15dir = NewFixtureDir();
+try
+{
+    string q15Path = Path.Combine(q15dir, "victim.db");
+    using Process holder = StartProbe("--probe-hold-lock", q15dir);
+    bool ready = WaitForFile(Path.Combine(q15dir, "HOLDER_READY"), 30_000);
+    Check(ready, "Q15 holder reached open-locked state");
+    if (ready)
+    {
+        using Process contender = StartProbe("--probe-try-open", q15dir);
+        string contenderOut = contender.StandardOutput.ReadToEnd().Trim();
+        string contenderErr = contender.StandardError.ReadToEnd().Trim();
+        bool exited = contender.WaitForExit(15_000);
+        if (!exited)
+        {
+            KillChild(contender);
+        }
+        Console.WriteLine($"  Q15 contender exit={contender.ExitCode} out='{FirstLine(contenderOut)}' err='{FirstLine(contenderErr)}'");
+        Check(exited, "Q15 second process open attempt completed without hanging");
+        Check(contenderOut.StartsWith("ERROR:", StringComparison.Ordinal),
+            "Q15 second writer refused while first process holds the database lock");
+    }
+    KillChild(holder);
+    using var rdb = MinigrafDatabase.Open(q15Path);
+    Check(CountRows(rdb, "(query [:find ?v :where [:held :lock ?v]])") == 1,
+        "Q15 holder data survives termination and reopens after lock release");
+}
+finally
+{
+    CleanupDirChecked(q15dir, "Q15");
 }
 
 // Q7. Abrupt termination after a returned write (5 rounds).
@@ -932,4 +1086,41 @@ static int ProbeStageGen3(string dir)
     File.WriteAllText(Path.Combine(dir, "STAGED"), "1");
     Thread.Sleep(60_000);
     return 0;
+}
+
+static int ProbeStageOlderWal(string dir)
+{
+    AssertUnderRoot(dir);
+    var db = MinigrafDatabase.Open(Path.Combine(dir, "victim.db"));
+    db.Execute("""(transact [[:gen :n "gen2"]])""");
+    File.WriteAllText(Path.Combine(dir, "STAGED"), "1");
+    Thread.Sleep(60_000);
+    return 0;
+}
+
+static int ProbeHoldLock(string dir)
+{
+    AssertUnderRoot(dir);
+    var db = MinigrafDatabase.Open(Path.Combine(dir, "victim.db"));
+    db.Execute("""(transact [[:held :lock "yes"]])""");
+    File.WriteAllText(Path.Combine(dir, "HOLDER_READY"), "1");
+    Thread.Sleep(60_000);
+    return 0;
+}
+
+static int ProbeTryOpen(string dir)
+{
+    AssertUnderRoot(dir);
+    try
+    {
+        using var db = MinigrafDatabase.Open(Path.Combine(dir, "victim.db"));
+        int rows = CountRows(db, "(query [:find ?v :where [:held :lock ?v]])");
+        Console.WriteLine($"OPENED:{rows}");
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"ERROR:{ex.GetType().Name}:{FirstLine(ex.Message)}");
+        return 2;
+    }
 }

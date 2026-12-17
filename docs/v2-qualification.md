@@ -13,11 +13,11 @@ workarounds and no public API. Probes live in
 
 Status vocabulary:
 
-- **qualified** — deterministic, asserted by a passing test.
-- **observed** — reported by a probe; not asserted as a guarantee.
-- **upstream limitation** — reproduced engine behavior the wrapper does
+- **qualified** â€” deterministic, asserted by a passing test.
+- **observed** â€” reported by a probe; not asserted as a guarantee.
+- **upstream limitation** â€” reproduced engine behavior the wrapper does
   not and cannot repair.
-- **not reachable** — the issue exists in the core but the v2.0.5
+- **not reachable** â€” the issue exists in the core but the v2.0.5
   minigraf-c surface cannot express it.
 
 ## Matrix
@@ -33,8 +33,8 @@ Status vocabulary:
 | Retract then re-assert in one tx (#477) | Datalog `retract`+`transact` keeps the fact | not reachable | no impact via minigraf-c | must verify if C API grows write txs |
 | Valid-time replacement (#435) | overlapping windows both remain visible (no replacement) | upstream limitation | history accumulates; no window closing | must verify fixed |
 | Old graph + newer WAL (#535) | accepted; newer WAL replays over the restored graph | upstream limitation | restoring `.graph` is unsafe while a `.wal` exists | must verify refusal |
-| Truncated/short file | 100 bytes of a valid file → open fails (`MinigrafOpenException`); never a silent empty DB | qualified | corrupt files fail closed | rerun |
-| Torn WAL | half-truncated WAL → opens; checkpointed generation visible, uncheckpointed entries lost | observed/limited | last uncheckpointed tx may be lost | rerun |
+| Truncated/short file | 100 bytes of a valid file â†’ open fails (`MinigrafOpenException`); never a silent empty DB | qualified | corrupt files fail closed | rerun |
+| Torn WAL | half-truncated WAL â†’ opens; checkpointed generation visible, uncheckpointed entries lost | observed/limited | last uncheckpointed tx may be lost | rerun |
 | `:valid-at` window reads | before/inside/after/any = 0/1/0/1 | qualified | supported | rerun |
 | `:as-of` transaction time | `:as-of 1` returns the first-transaction view | qualified | supported | rerun |
 | Recursive rules | derive correctly; rules are session-local (re-register after reopen) | observed/qualified | re-declare rules per opened database | rerun |
@@ -119,17 +119,17 @@ not enforce them.
 Pin refresh maintenance checkpoint: Minigraf/minigraf-c moved from v2.0.5
 to v2.0.7 (`native/upstream.json` carries the exact commits, header hash
 and all five RID asset hashes). The C ABI is unchanged: the upstream
-v2.0.7 `minigraf.h` is hash-identical (`8603C074…ADE7D`) to the archived
+v2.0.7 `minigraf.h` is hash-identical (`8603C074â€¦ADE7D`) to the archived
 v2.0.5 header. Environment: Windows 11 x64, .NET SDK 10.0.401, TFMs
 net8.0/net10.0, staged `minigraf.dll` binary SHA-256
-`5FB9B8C8…0B607` (2150400 bytes). All three harnesses (unit, integration,
+`5FB9B8C8â€¦0B607` (2150400 bytes). All three harnesses (unit, integration,
 qualification) passed on both TFMs. Evidence
 doc: `docs/verification.md` ("Maintenance checkpoint (2.0.7 pin refresh)
 evidence" section, commit-bound).
 
 Statuses, in the M1d vocabulary:
 
-- `observed fixed` — #608 (rule calls with a literal argument): the exact
+- `observed fixed` â€” #608 (rule calls with a literal argument): the exact
   upstream `magic_sets_test.rs` fixtures at v2.0.7 ran as the upstream
   Q-rule probe group. `(chain ?x :c)` returned exactly the producers
   (rows `:a,:b`); `(link ?x :c) (link ?p ?q)`, `(link :a ?y) (link ?p ?q)`
@@ -138,7 +138,7 @@ Statuses, in the M1d vocabulary:
   bound call beside a free call behaved as upstream asserts. Keyword
   entities were normalized through the upstream UUIDv5(OID, `":kw"`)
   convention (verified against the engine before use).
-- `observed fixed` — #610 (`or` sharing no variable with earlier clauses):
+- `observed fixed` â€” #610 (`or` sharing no variable with earlier clauses):
   the exact upstream `disjunction_test.rs` fixtures at v2.0.7 ran as the
   Q-or probe group. Cross products of 4 rows, order-independent; the
   matched-branch case returns 2 rows with the one `?p` value joined
@@ -147,7 +147,7 @@ Statuses, in the M1d vocabulary:
   `:db/tx-count` pseudo-attribute probe joins. Caller-visible change vs
   v2.0.5: these queries previously returned empty or too-few rows; stored
   data was never affected (upstream statement).
-- `not reachable through the wrapper's serialized per-database surface` —
+- `not reachable through the wrapper's serialized per-database surface` â€”
   #554, #555, #558 (cross-thread partial-transaction visibility, mixed
   state across query patterns, facts missing during checkpoint). The
   wrapper serializes execute and checkpoint per handle (per-database
@@ -157,7 +157,7 @@ Statuses, in the M1d vocabulary:
   v2.0.6 release notes: all three were fixed in engine v2.0.6; this pin
   bump adopts that engine state. Not measured through any wrapper surface;
   recorded as adopted core-side facts, not wrapper-surface observations.
-- `not reachable` through the official C surface — #603 (prepared queries
+- `not reachable` through the official C surface â€” #603 (prepared queries
   dropping a literal `:as-of`/`:valid-at`/`:any-valid-time` when binding
   slots; fixed in v2.0.7 core): no prepared-statement function exists in
   any published minigraf-c, including v2.0.7, so this cannot be reached
@@ -182,3 +182,70 @@ Statuses, in the M1d vocabulary:
 RIDs: this rerun qualifies `win-x64` only. `linux-x64`, `linux-arm64`,
 `osx-x64` and `osx-arm64` stay pending; nothing here re-marks them passed.
 M1d v2.0.5 content above is historical evidence, kept verbatim.
+## v2.0.12 requalification (2026-12-17, win-x64 local + CI)
+
+Pin refresh from v2.0.7 to v2.0.12 (latest published stable v2.x at the
+commission date 2026-11-18; v3.0.0-alpha is a separate prerelease line and
+is not mixed into this baseline). File format remains v7; the upstream
+`minigraf.h` is hash-identical to v2.0.5/v2.0.7 (`8603C0745EDE...ADE7D`,
+1297 bytes). The owned shim source revision moved 1 -> 2 for the identity
+token (core `2.0.12`, commit `8ef9d46c6b3d0023cea7a9a4613f20032d484866`);
+shim ABI remains `0.1.0` and the generated shim header is unchanged.
+
+Upstream v2.0.8-v2.0.12 fixes adopted by the core pin are recorded in
+`docs/compatibility.md` and the upstream change inventory. One managed
+surface behavior change is observable: `Prepare` and prepared-query
+execution on the thread holding an active write transaction now return
+structured `Internal`/`INT-001` (upstream #734 in v2.0.11). Transactional
+Datalog reads still see committed and staged facts; prepared execution
+after rollback sees committed facts only.
+
+Measured matrix on the v2.0.12 engine (probe source:
+`tests/MinigrafSharp.QualificationTests` and
+`tests/MinigrafSharp.TransactionQualificationTests`, `win-x64`,
+`net8.0` + `net10.0`; the same harnesses execute on `linux-x64` and
+`osx-arm64` in CI run 50149647879):
+
+| Area | v2.0.12 result | Status |
+| --- | --- | --- |
+| Normal committed persistence | commit + reopen returns committed facts | qualified |
+| Explicit `Checkpoint()` | 0 = success; clears WAL as documented | qualified |
+| Clean dispose flush | close-time checkpoint removes WAL; facts survive | qualified |
+| Abrupt termination after returned write | recovered 5/5 | qualified/limited (process kill, not power loss) |
+| Abrupt termination during write/checkpoint loop | reopens cleanly, prior data survives, post-kill checkpoint never shrinks fact set (5/5) | qualified/limited |
+| Same-tx multi-values (#371/#287) | 2 values in one tx read back as 1; split tx reads 2; checkpoint+reopen restores both | upstream limitation |
+| Explicit-tx retract then re-assert (#477) | Datalog retract+transact keeps the fact; explicit `MinigrafWriteTransaction` retract+re-assert commits with 0 rows (retraction wins) | upstream limitation (reached through owned shim) |
+| Valid-time replacement (#435) | later overlapping window does not replace earlier window | upstream limitation |
+| Overlapping window non-replacement (#374) | both windows remain visible | upstream limitation |
+| Old graph + newer WAL (#535) | accepted; newer WAL replays over restored graph | upstream limitation |
+| Newer graph + older WAL (Q14) | accepted; observed values gen1,gen2,gen3 (stale WAL does not delete newer checkpointed facts, accepted without refusal) | upstream limitation |
+| Truncated/short file | 100 bytes of valid file -> `MinigrafOpenException`; never silent empty | qualified |
+| Zero-length / all-zero file | opens as new empty database (torn-first-write tolerance) | upstream limitation/observed |
+| Torn WAL | opens; checkpointed generation visible, uncheckpointed entries lost | observed/limited |
+| Temporal reads (`:valid-at` / `:as-of`) | before/inside/after/any = 0/1/0/1; `:as-of 1` first-tx view | qualified |
+| Recursive rules | derive correctly; session-local, re-declare per open | observed/qualified |
+| Point lookup | works single/multi-valued, memory and reopened | qualified |
+| WAL sidecar naming | `<db>.wal` beside database path | qualified |
+| Cross-process locking (Q15) | second process open fails closed (`minigraf_open` NULL -> `MinigrafOpenException`); holder data survives kill and reopens after lock release | qualified/limited |
+| Same-process concurrent write transaction | second writer blocks until first commits/rolls back | qualified (TransactionQualificationTests) |
+
+Q14/Q15 details: Q14 stages an uncheckpointed gen2 WAL in a killed child,
+advances a separate copy to gen1+gen2+gen3 with checkpoints, swaps the
+older WAL beside the newer graph, and records the observed values. Q15
+holds a database open in a killed child and asserts a second process open
+is refused without hanging; it also records that minigraf-c v2.0.12 exposes
+no error handle for failed opens. Both probes log fixture manifests and
+only touch the test-owned temp root.
+
+Power-loss distinction: all abrupt-termination probes use `Process.Kill`
+on a child process. They demonstrate process-kill recovery (OS page cache
+and filesystem state still alive), not power-loss durability. No probe
+asserts fsync/power-loss atomicity; `Synchronous.Normal` makes no
+crash-durability claim, and checkpoint crash-atomicity (#374) remains an
+upstream limitation on v2.
+
+Status vocabulary additions used by the commission correctness contract:
+`qualified`, `qualified/limited`, `observed`, `observed/limited`,
+`upstream limitation`, `not reachable`, `withheld` (see
+`docs/evidence/MINIGRAFSHARP-UPSTREAM-ALIGNMENT-AND-STORAGE-QUALIFICATION-01/MINIGRAF-STORAGE-CORRECTNESS-CONTRACT.md`).
+Historical v2.0.5/v2.0.7 content above is kept verbatim.

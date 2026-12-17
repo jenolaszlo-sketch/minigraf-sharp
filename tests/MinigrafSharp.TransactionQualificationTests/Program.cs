@@ -35,11 +35,12 @@ internal static class Program
         Case("commit is terminal: double commit/rollback/execute rejected", CommitTerminalGuards);
         Case("rollback is terminal: later commit/execute rejected", RollbackTerminalGuards);
         Case("double dispose is harmless; dispose after commit is harmless", DisposeIdempotent);
+        Case("retract then re-assert in one explicit write transaction follows core 2.0.12 #477 limit", RetractReassertSameTransaction);
         Case("failed staging leaves the transaction usable and classifies the error", FailedStagingUsable);
         Case("failed commit applies nothing, is structured and terminal, db reusable", FailedCommit);
         Case("database disposal cascades an open transaction (rollback) on the owner thread", DatabaseCascade);
         Case("second BeginWrite while open is refused deterministically", SingleOpenTransaction);
-        Case("prepared query inside a transaction sees committed facts only", PreparedInsideTransaction);
+        Case("prepared query inside a transaction is refused (INT-001) and runs after rollback", PreparedInsideTransaction);
         Case("rules registered in a transaction are not transactional", RulesNotTransactional);
         Case("same-thread second transaction refused across databases (native thread-local guard)", SameThreadCrossDatabaseGuard);
         Case("separate databases run transactions on different threads", SeparateDatabasesDifferentThreads);
@@ -139,6 +140,37 @@ internal static class Program
             "only the committed transaction is present");
     }
 
+    private static void RetractReassertSameTransaction()
+    {
+        using var db = MinigrafPreparedDatabase.OpenMemory();
+        db.Execute("""(transact [[:x :v "1"]])""");
+
+        using (var tx = db.BeginWrite())
+        {
+            tx.Execute("""(retract [[:x :v "1"]])""");
+            tx.Execute("""(transact [[:x :v "1"]])""");
+            int inside = Rows(tx, "(query [:find ?v :where [:x :v ?v]])").Count;
+            Check(inside == 1, "retract then re-assert reads live inside the transaction");
+            tx.Commit();
+        }
+
+        int afterCommit = Rows(db, "(query [:find ?v :where [:x :v ?v]])").Count;
+        Console.WriteLine($"  #477 explicit tx retract/reassert rows after commit: {afterCommit}");
+        // Core 2.0.12 still has upstream #477 (fixed in v3.0.0 only):
+        // retraction wins at commit when the same fact is re-asserted in one
+        // write transaction. Pin the limitation; a change requires requalify.
+        Check(afterCommit == 0,
+            "core 2.0.12 #477 observed: retraction wins at commit after re-assert in one tx");
+
+        using (var control = db.BeginWrite())
+        {
+            control.Execute("""(transact [[:x :v "1"]])""");
+            control.Commit();
+        }
+        Check(Rows(db, "(query [:find ?v :where [:x :v ?v]])").Count == 1,
+            "control: a later separate transaction re-asserts the fact");
+    }
+
     private static void FailedStagingUsable()
     {
         using var db = MinigrafPreparedDatabase.OpenMemory();
@@ -225,11 +257,22 @@ internal static class Program
         using var prepared = db.Prepare("(query [:find ?e :where [?e :name ?n]])");
         using var tx = db.BeginWrite();
         tx.Execute("""(transact [[:staged :name "S"]])""");
-        var preparedRows = prepared.Execute(new Dictionary<string, MinigrafBindValue>()) as MinigrafQueryResult;
-        Check(preparedRows is not null && preparedRows.Rows.Count == 1,
-            "prepared execution sees committed facts only");
+        // Minigraf 2.0.12 applies the same-thread write-transaction guard to
+        // prepared execution (upstream prepared.rs execute_inner): a prepared
+        // query on the thread holding the write transaction is refused with
+        // structured INT-001 instead of silently reading committed facts.
+        var error = Expect<MinigrafExecutionException>(
+            () => prepared.Execute(new Dictionary<string, MinigrafBindValue>()),
+            "prepared execution inside an active write transaction is refused");
+        Check(error.NativeCategory == MinigrafNativeErrorCategory.Internal &&
+              error.NativeCode == "INT-001",
+            "prepared refusal carries structured Internal/INT-001, got " +
+            error.NativeCategory + "/" + error.NativeCode);
         Check(Rows(tx).Count == 2, "transactional Datalog read sees committed and staged facts");
         tx.Rollback();
+        var preparedRows = prepared.Execute(new Dictionary<string, MinigrafBindValue>()) as MinigrafQueryResult;
+        Check(preparedRows is not null && preparedRows.Rows.Count == 1,
+            "prepared execution after rollback sees committed facts only");
     }
 
     private static void RulesNotTransactional()

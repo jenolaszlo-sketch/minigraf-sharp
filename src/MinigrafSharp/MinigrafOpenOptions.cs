@@ -8,7 +8,7 @@ namespace MinigrafSharp;
 /// Typed open options for the owned-shim database surface
 /// (<see cref="MinigrafPreparedDatabase.Open(string, MinigrafOpenOptions)"/>,
 /// <see cref="MinigrafPreparedDatabase.OpenMemory(MinigrafOpenOptions)"/>).
-/// Closed subset of the pinned Minigraf 2.0.7 <c>OpenOptions</c> with a
+/// Closed subset of the pinned Minigraf 2.0.12 <c>OpenOptions</c> with a
 /// direct, qualified native meaning (ADR 0003):
 /// <see cref="WalCheckpointThreshold"/>, <see cref="MaxDerivedFacts"/>,
 /// <see cref="MaxResults"/> and <see cref="Synchronous"/>. Null properties

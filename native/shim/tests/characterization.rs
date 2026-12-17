@@ -1,4 +1,4 @@
-//! M3.2a characterization probes against the pinned Minigraf 2.0.7 core.
+//! M3.2a characterization probes against the pinned Minigraf 2.0.12 core.
 //!
 //! These tests measure the native behavior M3.2 intends to expose. They do
 //! not exercise the owned shim ABI (that comes with the implementation
@@ -7,8 +7,8 @@
 //! `cargo test --locked` runs (eng/Build-Shim.ps1 -> the per-RID CI jobs), so
 //! the same facts are re-measured on win-x64, linux-x64 and osx-arm64.
 //!
-//! Sources: crates.io `minigraf 2.0.7` (tarball SHA-256
-//! `74E6724A59FECE46F0F56C3FE16F1792B34E34FE08FDFF4C902B22696D760D68`).
+//! Sources: crates.io `minigraf 2.0.12` (tarball SHA-256
+//! `C65A2FFAA48374088F02C4D2824EF50B9D5F8705D35A28611674B385B17B290B`).
 
 use minigraf::{ErrorCategory, Minigraf, OpenOptions, QueryResult, SyncMode, Value};
 use std::path::{Path, PathBuf};
@@ -241,7 +241,7 @@ fn tx_rule_registration_is_not_transactional() {
 }
 
 #[test]
-fn tx_prepared_query_executes_but_does_not_see_staged_facts() {
+fn tx_prepared_query_is_refused_while_write_tx_active() {
     let db = Minigraf::in_memory().unwrap();
     db.execute(r#"(transact [[:committed :name "C"]])"#).unwrap();
     let prepared = db
@@ -251,17 +251,15 @@ fn tx_prepared_query_executes_but_does_not_see_staged_facts() {
     let mut tx = db.begin_write().unwrap();
     tx.execute(r#"(transact [[:staged :name "S"]])"#)
         .unwrap();
-    // Prepared execution reads shared FactStorage, which staged facts have
-    // not reached yet; only the committed row is visible.
-    match prepared.execute(&[]).unwrap() {
-        QueryResult::QueryResults { results, .. } => assert_eq!(
-            results.len(),
-            1,
-            "prepared execute inside a write tx sees committed facts only"
-        ),
-        other => panic!("unexpected prepared result {other:?}"),
-    }
-    // Transactional Datalog reads do see the staged row.
+    // Minigraf 2.0.12 added the same-thread write-transaction guard to
+    // PreparedQuery::execute (prepared.rs execute_inner): a prepared query
+    // executed on the thread holding the write transaction is refused with
+    // INT-001 instead of silently reading only committed facts.
+    let err = prepared
+        .execute(&[])
+        .expect_err("prepared execute inside a same-thread write tx must fail");
+    assert_eq!(err.code(), "INT-001");
+    // Transactional Datalog reads still see committed + staged rows.
     match tx
         .execute("(query [:find ?e :where [?e :name ?n]])")
         .unwrap()
@@ -270,6 +268,16 @@ fn tx_prepared_query_executes_but_does_not_see_staged_facts() {
         other => panic!("unexpected transactional read {other:?}"),
     }
     tx.rollback();
+    // After the write transaction ends the prepared query executes and, with
+    // the staged row rolled back, sees only the committed row.
+    match prepared.execute(&[]).unwrap() {
+        QueryResult::QueryResults { results, .. } => assert_eq!(
+            results.len(),
+            1,
+            "prepared execute after rollback sees committed facts only"
+        ),
+        other => panic!("unexpected prepared result {other:?}"),
+    }
 }
 
 #[test]

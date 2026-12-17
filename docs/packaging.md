@@ -9,7 +9,7 @@ boundaries live in [v2-qualification.md](v2-qualification.md).
 | Field | Value |
 | --- | --- |
 | PackageId | `MinigrafSharp` |
-| Version | `0.1.0-preview.5` (preview line; not a stable release) |
+| Version | `0.1.0-preview.6` (preview line; not a stable release; unpublished release candidate) |
 | TFMs | `net8.0`, `net10.0` |
 | RIDs | `win-x64`, `linux-x64`, `osx-arm64` |
 | License | Apache-2.0 |
@@ -72,7 +72,7 @@ Mach-O/arm64-or-universal). Staged binaries are not committed.
 
 The owned shim has its own provenance block (`shim` in
 `native/upstream.json`): shim ABI and source revision, the pinned `minigraf`
-crate (`=2.0.7` with its tarball hash), the generated header hash, and per-RID
+crate (`=2.0.12` with its tarball hash), the generated header hash, and per-RID
 binary hashes plus the runner-specific Rust toolchain versions.
 `eng/Build-Shim.ps1 -Rid <rid>` regenerates the header (asserting it is
 byte-identical to the tracked pin), runs the `cargo --locked` unit tests,

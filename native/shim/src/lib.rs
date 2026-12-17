@@ -1,5 +1,5 @@
 //! MinigrafSharp-owned C ABI shim over the pinned `minigraf` core crate
-//! (crates.io `minigraf = "=2.0.7"`, provenance in `native/upstream.json`):
+//! (crates.io `minigraf = "=2.0.12"`, provenance in `native/upstream.json`):
 //! prepared queries (M3.1) and explicit write transactions (M3.2b).
 //!
 //! Contracts: docs/m3-1a-shim-abi-proposal.md (ADR 0002) and

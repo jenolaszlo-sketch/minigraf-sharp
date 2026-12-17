@@ -45,7 +45,7 @@ internal static class Program
         Case("D typed Ref/Keyword written, decoded, and bound through a prepared query", TypedRoundTrip);
         Case("I1 write-transaction guard is thread-local across databases", ThreadLocalGuard);
         Case("I2 disposal rolls back without committing", DisposalRollsBack);
-        Case("I3 prepared queries inside an open transaction see committed facts only", PreparedSeesCommittedOnly);
+        Case("I3 prepared queries inside an open transaction are refused (INT-001) and run after rollback", PreparedSeesCommittedOnly);
         Case("I4 transactional reads see staged and committed facts", TransactionalReadsSeeBoth);
         Case("I5 rule registration is not transactional", RulesNotTransactional);
         Case("I6 failed staging preserves the transaction's usable state", FailedStagingUsable);
@@ -89,7 +89,7 @@ internal static class Program
         db.Execute("""(transact [[:ok :name "Ok"]])""");
         Check(Rows(db).Count == 1, "verified shim executes after the refusals");
         var identity = MinigrafRuntimeIdentity.Current;
-        Check(identity.ShimAbiVersion == "0.1.0" && identity.CoreVersion == "2.0.7",
+        Check(identity.ShimAbiVersion == "0.1.0" && identity.CoreVersion == "2.0.12",
             "verified identity available after the refusals: " + identity.ShimAbiVersion +
             " over " + identity.CoreVersion);
     }
@@ -256,11 +256,20 @@ internal static class Program
         using (var tx = db.BeginWrite())
         {
             tx.Execute("""(transact [[:staged :name "Staged"]])""");
-            var preparedRows = (MinigrafQueryResult)prepared.Execute(new Dictionary<string, MinigrafBindValue>());
-            Check(preparedRows.Rows.Count == 1,
-                "prepared execution sees committed facts only, got " + preparedRows.Rows.Count);
+            // Minigraf 2.0.12 refuses prepared execution on the thread holding
+            // the write transaction with structured INT-001.
+            var error = Expect<MinigrafExecutionException>(
+                () => prepared.Execute(new Dictionary<string, MinigrafBindValue>()),
+                "prepared execution inside an open write transaction is refused");
+            Check(error.NativeCategory == MinigrafNativeErrorCategory.Internal &&
+                  error.NativeCode == "INT-001",
+                "prepared refusal is structured Internal/INT-001, got " +
+                error.NativeCategory + "/" + error.NativeCode);
             tx.Rollback();
         }
+        var committedRows = (MinigrafQueryResult)prepared.Execute(new Dictionary<string, MinigrafBindValue>());
+        Check(committedRows.Rows.Count == 1,
+            "prepared execution after rollback sees committed facts only, got " + committedRows.Rows.Count);
     }
 
     private static void TransactionalReadsSeeBoth()

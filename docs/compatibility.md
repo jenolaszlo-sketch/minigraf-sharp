@@ -2,10 +2,10 @@
 
 | Layer | Pinned |
 | --- | --- |
-| Minigraf core | `v2.0.7` (`2d2e5d7`) |
-| minigraf-c | `v2.0.7` (`4b598c0`) |
-| C header | `native/include/minigraf.h`, SHA-256 `8603C074…ADE7D` |
-| MinigrafSharp | `0.1.0-preview.5` (qualified release candidate) |
+| Minigraf core | `v2.0.12` (`8ef9d46c`) |
+| minigraf-c | `v2.0.12` (`cabe69ad`) |
+| C header | `native/include/minigraf.h`, SHA-256 `8603C0745EDE143BC9C231E2812E7BCDC2E9B37186CF3E99E8E8F9AE442ADE7D` (unchanged since v2.0.5) |
+| MinigrafSharp | `0.1.0-preview.6` (qualified release candidate, unpublished; owner review pending) |
 | Managed TFMs | `net8.0`, `net10.0` |
 | Packaged + qualified RIDs | `win-x64`, `linux-x64`, `osx-arm64` |
 | Upstream file format | v7 (`src/storage/mod.rs`: `FORMAT_VERSION = 7`) |
@@ -19,9 +19,9 @@ that CI qualified on their own OS, so qualified = packaged.
 
 | RID | Asset source | Packaged | Qualified | NativeAOT | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `win-x64` | upstream windows x86_64 zip | yes | yes (v2.0.7 + M3.2: CI run 39093197042, 2026-10-18) | yes (net10.0) | lifecycle + execution + persistence + v2 qualification + M3 prepared/transaction/options/error/value/identity + shim packaging |
-| `linux-x64` | upstream linux x86_64 | yes | yes (v2.0.7 + M3.2: CI run 39093197042, 2026-10-18) | yes (net10.0) | CI-qualified on `ubuntu-latest`; engine suites + shim harnesses + package consumption |
-| `osx-arm64` | upstream macos universal2 | yes | yes (v2.0.7 + M3.2: CI run 39093197042, 2026-10-18) | yes (net10.0) | CI-qualified on `macos-latest`; engine suites + shim harnesses + package consumption |
+| `win-x64` | upstream windows x86_64 zip | yes | yes (v2.0.12 + M3.2 requalification: CI run 50149647879, 2026-12-17; initial 2.0.7 + M3.2 qualification run 39093197042, 2026-10-18) | yes (net10.0) | lifecycle + execution + persistence + v2 qualification + M3 prepared/transaction/options/error/value/identity + shim packaging + extended storage matrix |
+| `linux-x64` | upstream linux x86_64 | yes | yes (v2.0.12 + M3.2 requalification: CI run 50149647879, 2026-12-17; initial 2.0.7 + M3.2 qualification run 39093197042, 2026-10-18) | yes (net10.0) | CI-qualified on `ubuntu-latest`; engine suites + shim harnesses + package consumption + extended storage matrix |
+| `osx-arm64` | upstream macos universal2 | yes | yes (v2.0.12 + M3.2 requalification: CI run 50149647879, 2026-12-17; initial 2.0.7 + M3.2 qualification run 39093197042, 2026-10-18) | yes (net10.0) | CI-qualified on `macos-latest`; engine suites + shim harnesses + package consumption + extended storage matrix |
 | `linux-arm64` | upstream linux aarch64 | no | no | unqualified | deferred: no runner yet |
 | `osx-x64` | upstream macos universal2 | no | no | unqualified | deferred: universal2 asset matches, no runner yet |
 
@@ -109,3 +109,70 @@ Observed on the v2.0.7 binaries; exact checks in
   `dist` + `pack` + six `consume` jobs green, including the owned shim's
   native/managed harnesses and package consumption). No unqualified RID
   is recorded as passed.
+
+## Minigraf v2.0.12 requalification (2026-12-17, win-x64 local + CI)
+
+The pin moved from v2.0.7 to v2.0.12 - the latest published stable v2.x
+release at the commission date (2026-11-18; v3.0.0-alpha is a separate
+prerelease line and is not mixed into this baseline). The C ABI is unchanged:
+the v2.0.12 `minigraf.h` is hash-identical to the v2.0.5/v2.0.7 header
+(`8603C0745EDE143BC9C231E2812E7BCDC2E9B37186CF3E99E8E8F9AE442ADE7D`,
+1297 bytes), so the managed P/Invoke surface and the owned shim header are
+unchanged; the owned shim source revision moved from 1 to 2 because its
+composed identity token changes with the core version/commit and its binary
+links the new core.
+
+Upstream v2.0.8-v2.0.12 fixes adopted by this pin refresh (file format stays
+v7; no C API change; verified from the upstream release notes and issue #421):
+
+- v2.0.8: seven query data-integrity fixes - #615 (`:db/valid-at` in
+  `not-join` bodies), #617 (`:db/valid-at` in rule definitions), #620/#625
+  (`or` expression branches), #628/#633 (rules calling/recurring through
+  `not`/`not-join`/`or`), #637 (`or` keyword entity matching).
+- v2.0.9: #649 (facts with more than four elements fail `PRS-108` instead of
+  dropping trailing elements), #661 (pseudo-attributes in rules read stored
+  facts).
+- v2.0.10: #686 (transactions with more than 1,000,000 facts survive WAL
+  replay), #706 (float pattern constants use IEEE equality), #679 (prepared
+  queries honour the database's limit options).
+- v2.0.11: #744 (expression `=`/`!=` keyword-ref equivalence), #750 (equal
+  zero float hashing), #734 (`checkpoint()` inside a `WriteTransaction`
+  returns `INT-001` instead of deadlocking; `prepare` and prepared execution
+  enforce the same write-transaction guard).
+- v2.0.12: #894 (BrowserDb/IndexedDB flush atomicity and failure handling;
+  not reachable through the native C surface, which is unaffected; error codes
+  `STG-046`/`STG-048` are registered for that browser surface only).
+
+Observed managed-surface behavior change on v2.0.12: prepared-query
+execution (and `Prepare`) on the thread that holds an active write
+transaction is now refused with structured `Internal`/`INT-001`, where
+v2.0.7 allowed the prepared query and returned committed facts only. The
+managed tests assert the structured refusal, that the open transaction stays
+usable, and that prepared execution after rollback sees committed facts only.
+Transactional Datalog reads (`tx.Execute`) still see committed and staged
+facts. This is an upstream core behavior change, not a wrapper change.
+
+Still open on the v2 line (upstream known-issues tracker #421 and measured on
+v2.0.12 binaries; see [v2-qualification.md](v2-qualification.md)):
+
+- Same-transaction multi-valued facts read back as one value (#371/#287);
+  split transactions keep both; checkpoint/reopen restores the hidden value.
+- A retracted and re-asserted fact in one explicit `WriteTransaction` is
+  retracted at commit (#477); Datalog retract/retransact works.
+- A later valid-time assertion does not replace an earlier window (#435/#374).
+- Checkpoint/save is not crash-atomic (#374); old `.graph` beside a newer
+  `.wal` is accepted and the WAL replays (#535); a newer `.graph` beside an
+  older `.wal` is accepted and does not remove newer checkpointed facts
+  (extended matrix probe Q14).
+- Zero-length/all-zero files open as a new empty database by design (torn
+  first write tolerance); a non-zero truncated file fails closed with
+  `STG-045`.
+
+Qualified RIDs for this requalification: `win-x64`, `linux-x64` and
+`osx-arm64`, executed on their own OSes by CI run 50149647879 (2026-12-17,
+all 11 jobs green; format, three `dist`, `pack`, six `consume` including
+NativeAOT on net10.0) after local win-x64 qualification. No unqualified RID
+is recorded as passed; `linux-arm64` and `osx-x64` remain unqualified.
+Per-RID engine and shim artifact hashes/toolchains are recorded in
+`native/upstream.json`. Historical v2.0.5/v2.0.7 sections above are kept
+verbatim.

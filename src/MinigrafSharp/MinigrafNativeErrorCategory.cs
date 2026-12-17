@@ -3,7 +3,7 @@ namespace MinigrafSharp;
 /// <summary>
 /// Coarse category of the native (or shim-level) failure carried by
 /// <see cref="MinigrafException"/>. The values mirror the pinned Minigraf
-/// 2.0.7 <c>ErrorCategory</c> plus the MinigrafSharp-owned <see cref="Shim"/>
+/// 2.0.12 <c>ErrorCategory</c> plus the MinigrafSharp-owned <see cref="Shim"/>
 /// classification for owned-ABI misuse and <see cref="Unknown"/> for anything
 /// that cannot be classified. Unknown conditions are never mapped onto a
 /// known category.

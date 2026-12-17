@@ -39,10 +39,14 @@ Managed exposure: `MinigrafException.NativeCategory`
 | `Shim` | MinigrafSharp owned shim | `MGS-` | owned-ABI validation/misuse |
 | `Unknown` | managed fallback | — | metadata absent/malformed/untrusted; code is null |
 
-Core categories and codes are defined by the pinned `minigraf 2.0.7`
+Core categories and codes are defined by the pinned `minigraf 2.0.12`
 crate and its `docs/ERROR_REFERENCE.md`; MinigrafSharp does not duplicate
 that registry and does not invent or renumber core codes. Core codes are
-text codes (not numeric ABI constants).
+text codes (not numeric ABI constants). v2.0.12 registers `STG-046` and
+`STG-048` for the upstream `BrowserDb`/IndexedDB surface only; they are not
+reachable through the native C surface wrapped here. The v2.0.11 #734 guard
+means `Prepare` and prepared-query execution on the thread holding an active
+write transaction, like checkpointing there, report `Internal`/`INT-001`.
 
 ## Shim-owned error codes (`MGS-*`)
 

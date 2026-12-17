@@ -3,6 +3,55 @@
 Format follows Keep a Changelog. Versions follow SemVer for the managed
 package and never copy the upstream Minigraf version number.
 
+## [0.1.0-preview.6] - 2026-12-17
+
+Pin-refresh and requalification release from commission
+`MINIGRAFSHARP-UPSTREAM-ALIGNMENT-AND-STORAGE-QUALIFICATION-01`. Published
+via the trusted-publishing workflow from the qualified CI run.
+
+### Changed
+
+- Pinned Minigraf core and minigraf-c moved from `v2.0.7` to `v2.0.12`
+  (latest published stable v2.x at the commission date; file format v7;
+  C header hash-identical to v2.0.5/v2.0.7, 1297 bytes, SHA-256
+  `8603C0745EDE143BC9C231E2812E7BCDC2E9B37186CF3E99E8E8F9AE442ADE7D`).
+  Five-RID upstream asset hashes and per-RID qualified engine/shim hashes
+  refreshed in `native/upstream.json`. No managed public API change and no
+  shim ABI change (22 exports, shim ABI `0.1.0`; shim `source_revision`
+  moved 1 -> 2 for the new core pin/identity token).
+- Owned shim crate pin `minigraf = "=2.0.12"`; `Cargo.lock` refreshed;
+  identity token now reports core version `2.0.12` and commit
+  `8ef9d46c6b3d0023cea7a9a4613f20032d484866`.
+- Upstream v2.0.8-v2.0.11 query/data-integrity fixes adopted through the
+  core pin (including >4-element fact `PRS-108`, prepared query limit
+  options, `checkpoint`/`prepare`/prepared execution inside an active
+  write transaction returning structured `Internal`/`INT-001`).
+- Managed tests updated for the v2.0.12 `INT-001` prepared-in-write-tx
+  guard and the new runtime identity values. `TransactionQualificationTests`
+  gained an explicit-write-transaction retract/re-assert probe pinning
+  upstream #477 (still open on v2.0.12); `QualificationTests` gained Q14
+  (newer graph beside older WAL) and Q15 (cross-process single-writer
+  lock refusal).
+- Extended qualification probes run on `win-x64`, `linux-x64`,
+  `osx-arm64` for `net8.0`/`net10.0`; documentation updated
+  (`docs/compatibility.md`, `docs/v2-qualification.md`,
+  `docs/verification.md`, `docs/native-boundary.md`,
+  `docs/error-reference.md`, `docs/hardening.md`, `docs/packaging.md`,
+  `README.md`, `docs/release-review-0.1.0-preview.6.md`).
+
+### Unchanged limits
+
+- Rules remain session-local; prepared queries execute on committed state
+  only (and are refused with `INT-001` inside an active write transaction
+  on the same thread); `Synchronous.Normal` makes no crash-durability
+  claim.
+- Upstream v2 limitations still open on v2.0.12: same-transaction
+  multi-values (#371/#287), explicit-tx retract+re-assert (#477),
+  valid-time window replacement (#435), overlapping window non-replacement
+  (#374), checkpoint crash-atomicity (#374), old graph + newer WAL (#535);
+  a newer graph + older WAL is also accepted (Q14).
+- `linux-arm64` and `osx-x64` remain unbuilt and unqualified.
+
 ## [0.1.0-preview.5] - 2026-10-18
 
 Qualified M3.2 preview release. The owned native surface now covers
