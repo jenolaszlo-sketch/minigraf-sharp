@@ -39,7 +39,7 @@ internal static class Program
         Case("failed commit applies nothing, is structured and terminal, db reusable", FailedCommit);
         Case("database disposal cascades an open transaction (rollback) on the owner thread", DatabaseCascade);
         Case("second BeginWrite while open is refused deterministically", SingleOpenTransaction);
-        Case("prepared query inside a transaction sees committed facts only", PreparedInsideTransaction);
+        Case("prepared query inside a transaction is refused (INT-001) and runs after rollback", PreparedInsideTransaction);
         Case("rules registered in a transaction are not transactional", RulesNotTransactional);
         Case("same-thread second transaction refused across databases (native thread-local guard)", SameThreadCrossDatabaseGuard);
         Case("separate databases run transactions on different threads", SeparateDatabasesDifferentThreads);
@@ -225,11 +225,22 @@ internal static class Program
         using var prepared = db.Prepare("(query [:find ?e :where [?e :name ?n]])");
         using var tx = db.BeginWrite();
         tx.Execute("""(transact [[:staged :name "S"]])""");
-        var preparedRows = prepared.Execute(new Dictionary<string, MinigrafBindValue>()) as MinigrafQueryResult;
-        Check(preparedRows is not null && preparedRows.Rows.Count == 1,
-            "prepared execution sees committed facts only");
+        // Minigraf 2.0.12 applies the same-thread write-transaction guard to
+        // prepared execution (upstream prepared.rs execute_inner): a prepared
+        // query on the thread holding the write transaction is refused with
+        // structured INT-001 instead of silently reading committed facts.
+        var error = Expect<MinigrafExecutionException>(
+            () => prepared.Execute(new Dictionary<string, MinigrafBindValue>()),
+            "prepared execution inside an active write transaction is refused");
+        Check(error.NativeCategory == MinigrafNativeErrorCategory.Internal &&
+              error.NativeCode == "INT-001",
+            "prepared refusal carries structured Internal/INT-001, got " +
+            error.NativeCategory + "/" + error.NativeCode);
         Check(Rows(tx).Count == 2, "transactional Datalog read sees committed and staged facts");
         tx.Rollback();
+        var preparedRows = prepared.Execute(new Dictionary<string, MinigrafBindValue>()) as MinigrafQueryResult;
+        Check(preparedRows is not null && preparedRows.Rows.Count == 1,
+            "prepared execution after rollback sees committed facts only");
     }
 
     private static void RulesNotTransactional()

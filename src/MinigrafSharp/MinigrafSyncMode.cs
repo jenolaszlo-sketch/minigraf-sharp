@@ -3,7 +3,7 @@ namespace MinigrafSharp;
 /// <summary>
 /// WAL durability mode for file-backed owned-shim databases
 /// (<see cref="MinigrafOpenOptions.Synchronous"/>). Mirrors the pinned
-/// Minigraf 2.0.7 <c>SyncMode</c>.
+/// Minigraf 2.0.12 <c>SyncMode</c>.
 /// </summary>
 public enum MinigrafSyncMode
 {

@@ -15,10 +15,10 @@ internal static class NativeLoader
     internal const string OverrideVariable = "MINIGRAFSHARP_NATIVE_PATH";
     internal const string LibraryName = "minigraf";
 
-    internal const string PinnedMinigrafVersion = "2.0.7";
-    internal const string PinnedMinigrafCommit = "2d2e5d75f28e91d61be9f293de895e2271e62a29";
-    internal const string PinnedMinigrafCVersion = "2.0.7";
-    internal const string PinnedMinigrafCCommit = "4b598c043777be51163d3a1f309e7398d060da5d";
+    internal const string PinnedMinigrafVersion = "2.0.12";
+    internal const string PinnedMinigrafCommit = "8ef9d46c6b3d0023cea7a9a4613f20032d484866";
+    internal const string PinnedMinigrafCVersion = "2.0.12";
+    internal const string PinnedMinigrafCCommit = "cabe69ad73b523cc1cba29ed1186d773d4c6768b";
 
     private static readonly object Sync = new();
     private static nint _handle;

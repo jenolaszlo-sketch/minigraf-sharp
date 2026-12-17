@@ -22,9 +22,9 @@ internal static class ShimNativeLoader
     // The token is a declared compatibility/provenance identity, not a
     // binary-content hash (M3.1a evidence records that distinction).
     internal const string PinnedShimAbiVersion = "0.1.0";
-    internal const int PinnedShimSourceRevision = 1;
-    internal const string PinnedCoreVersion = "2.0.7";
-    internal const string PinnedCoreCommit = "2d2e5d75f28e91d61be9f293de895e2271e62a29";
+    internal const int PinnedShimSourceRevision = 2;
+    internal const string PinnedCoreVersion = "2.0.12";
+    internal const string PinnedCoreCommit = "8ef9d46c6b3d0023cea7a9a4613f20032d484866";
 
     internal static readonly string PinnedIdentityToken =
         $"{{\"shim_abi\":\"{PinnedShimAbiVersion}\"," +

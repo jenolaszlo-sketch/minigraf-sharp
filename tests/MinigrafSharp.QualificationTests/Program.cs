@@ -37,7 +37,7 @@ void Check(bool condition, string name)
     }
 }
 
-Console.WriteLine("qualification target: Minigraf 2.0.7 / minigraf-c 2.0.7, RID win-x64");
+Console.WriteLine("qualification target: Minigraf 2.0.12 / minigraf-c 2.0.12, RID win-x64");
 
 // Version gate: probes apply only to the pinned baseline (upstream.json is
 // the authority; the pins are read, not assumed).
@@ -50,8 +50,8 @@ if (upstreamJson is not null)
     coreVersion = manifest.RootElement.GetProperty("minigraf").GetProperty("version").GetString() ?? "";
     cVersion = manifest.RootElement.GetProperty("minigraf-c").GetProperty("version").GetString() ?? "";
 }
-Check(coreVersion == "2.0.7", "gate Minigraf 2.0.7");
-Check(cVersion == "2.0.7", "gate minigraf-c 2.0.7");
+Check(coreVersion == "2.0.12", "gate Minigraf 2.0.12");
+Check(cVersion == "2.0.12", "gate minigraf-c 2.0.12");
 
 // Q1. Same-transaction multi-valued facts (upstream #371).
 using (var q1 = MinigrafDatabase.OpenMemory())

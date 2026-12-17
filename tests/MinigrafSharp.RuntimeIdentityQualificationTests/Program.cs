@@ -128,8 +128,8 @@ internal static class Program
         string token = ExpectedToken();
         var identity = MinigrafRuntimeIdentity.Current;
         Check(identity.ShimAbiVersion == "0.1.0" &&
-              identity.ShimSourceRevision == 1 &&
-              identity.CoreVersion == "2.0.7",
+              identity.ShimSourceRevision == 2 &&
+              identity.CoreVersion == "2.0.12",
             "token fields: " + token);
     }
 
@@ -152,9 +152,9 @@ internal static class Program
     {
         string token = ExpectedToken();
         ExpectInvalid(token.Replace("\"0.1.0\"", "1", StringComparison.Ordinal), "numeric shim ABI");
-        ExpectInvalid(token.Replace("\"shim_source_revision\":1", "\"shim_source_revision\":\"1\"", StringComparison.Ordinal),
+        ExpectInvalid(token.Replace("\"shim_source_revision\":2", "\"shim_source_revision\":\"1\"", StringComparison.Ordinal),
             "string revision");
-        ExpectInvalid(token.Replace("\"core_commit\":\"2d2e5d75f28e91d61be9f293de895e2271e62a29\"",
+        ExpectInvalid(token.Replace("\"core_commit\":\"8ef9d46c6b3d0023cea7a9a4613f20032d484866\"",
                 "\"core_commit\":42", StringComparison.Ordinal), "numeric core commit");
     }
 
@@ -162,8 +162,8 @@ internal static class Program
     {
         string token = ExpectedToken();
         ExpectInvalid(token.Replace("\"0.1.0\"", "\"\"", StringComparison.Ordinal), "empty shim ABI");
-        ExpectInvalid(token.Replace("\"2.0.7\"", "\"\"", StringComparison.Ordinal), "empty core version");
-        ExpectInvalid(token.Replace("\"2d2e5d75f28e91d61be9f293de895e2271e62a29\"", "\"\"", StringComparison.Ordinal),
+        ExpectInvalid(token.Replace("\"2.0.12\"", "\"\"", StringComparison.Ordinal), "empty core version");
+        ExpectInvalid(token.Replace("\"8ef9d46c6b3d0023cea7a9a4613f20032d484866\"", "\"\"", StringComparison.Ordinal),
             "empty core commit");
     }
 
@@ -174,18 +174,18 @@ internal static class Program
 
     private static void WrongRevision()
     {
-        ExpectInvalid(ExpectedToken().Replace("\"shim_source_revision\":1", "\"shim_source_revision\":2", StringComparison.Ordinal),
+        ExpectInvalid(ExpectedToken().Replace("\"shim_source_revision\":2", "\"shim_source_revision\":3", StringComparison.Ordinal),
             "wrong revision");
     }
 
     private static void WrongCoreVersion()
     {
-        ExpectInvalid(ExpectedToken().Replace("\"2.0.7\"", "\"9.9.9\"", StringComparison.Ordinal), "wrong core version");
+        ExpectInvalid(ExpectedToken().Replace("\"2.0.12\"", "\"9.9.9\"", StringComparison.Ordinal), "wrong core version");
     }
 
     private static void WrongCoreCommit()
     {
-        ExpectInvalid(ExpectedToken().Replace("2d2e5d75f28e91d61be9f293de895e2271e62a29",
+        ExpectInvalid(ExpectedToken().Replace("8ef9d46c6b3d0023cea7a9a4613f20032d484866",
                 "0000000000000000000000000000000000000000", StringComparison.Ordinal),
             "wrong core commit");
     }
