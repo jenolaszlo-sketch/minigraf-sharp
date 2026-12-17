@@ -1,4 +1,4 @@
-{
+﻿{
     "minigraf":  {
                      "repository":  "https://github.com/project-minigraf/minigraf",
                      "version":  "2.0.12",
@@ -109,7 +109,7 @@
                                 "win-x64":  {
                                                 "rid":  "win-x64",
                                                 "binary":  "minigrafsharp_shim.dll",
-                                                "binary_sha256":  "3FC3A2DE77273F8CEB2A0FC32A744C4F321031A4960DA78FAF58EC987F2947C6",
+                                                "binary_sha256":  "9D4F46A870E57F34FFB01DF1DD516432DFEBB47FF76EAF8CB41D0C3BE25D6CD6",
                                                 "binary_bytes":  2361856,
                                                 "qualified":  true
                                             },
