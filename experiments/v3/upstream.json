@@ -1,0 +1,11 @@
+{
+    "minigraf":  {
+                     "repository":  "https://github.com/project-minigraf/minigraf",
+                     "version":  "3.0.0-alpha",
+                     "tag":  "v3.0.0-alpha",
+                     "commit":  "4f822001e4b0bd5cfbdf97d617663e57ae045007",
+                     "crate_tarball_sha256":  "C555D390282224FA958EE66C64B880A78DCD87C55E57FCEB79C2D6FF98C49630",
+                     "crate_tarball_bytes":  1809901
+                 },
+    "note":  "Track B experimental pin only (branch track-b/minigraf-v3-feasibility); Track A pins stay at v2.0.12. minigraf-c v3.0.0-alpha header SHA-256 A508756DC428EF87B2E6B9EFC1B0B0B5AE8B82C5799318DE6C1CB291235AD6EF (23983 bytes)."
+}
