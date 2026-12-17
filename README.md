@@ -6,7 +6,8 @@ an embedded single-file bi-temporal graph database with Datalog queries.
 > MinigrafSharp is an independent .NET binding for Minigraf and is not
 > currently an official Project Minigraf package.
 
-> Status: preview release candidate `0.1.0-preview.5`, qualified by CI for
+> Status: preview release candidate `0.1.0-preview.6` (unpublished; owner
+> review pending), qualified by CI for
 > `win-x64`, `linux-x64` and `osx-arm64` (`net8.0`/`net10.0`, NativeAOT on
 > net10.0). The public API is `MinigrafDatabase.OpenMemory()` /
 > `Open(string)` plus `ExecuteRaw(string)` returning raw native JSON,
@@ -23,10 +24,14 @@ an embedded single-file bi-temporal graph database with Datalog queries.
 > are available on NuGet.org under the `MinigrafSharp` package id. See
 > [docs/product-spec.md](docs/product-spec.md) and [ROADMAP.md](ROADMAP.md).
 
-> MinigrafSharp currently targets Minigraf 2.0.7 (pinned core refreshed
-> 2026-10-17 from 2.0.5; no C ABI change). The upstream v2 storage engine
-> has known edge cases around specific transaction, temporal, and
-> crash/recovery scenarios. See [docs/v2-qualification.md](docs/v2-qualification.md).
+> MinigrafSharp currently targets Minigraf 2.0.12 (pinned core refreshed
+> 2026-12-17 from 2.0.7; no C ABI change and no managed public API change).
+> The upstream v2 storage engine still has known edge cases around
+> same-transaction multi-values, explicit-transaction retract/re-assert,
+> valid-time windows, checkpoint atomicity and graph/WAL generation
+> mismatch. See [docs/v2-qualification.md](docs/v2-qualification.md).
+> Prepared queries executed on the thread holding an active write
+> transaction are now refused by core 2.0.12 with structured `INT-001`.
 
 ## Install
 
@@ -88,7 +93,7 @@ Native refs and keywords arrive as strings at this boundary, and
 non-finite floats arrive as null; see
 [docs/native-boundary.md](docs/native-boundary.md).
 
-Pinned baseline: Minigraf core `v2.0.7`, minigraf-c `v2.0.7`
+Pinned baseline: Minigraf core `v2.0.12`, minigraf-c `v2.0.12`
 (see [native/upstream.json](native/upstream.json)).
 Qualified and packaged platforms: `win-x64`, `linux-x64`, `osx-arm64`
 (engine lifecycle, raw/typed execution, prepared queries, explicit
@@ -105,7 +110,7 @@ are claimed beyond the qualified observations in
 - [Architecture](docs/architecture.md): managed/native boundary and ownership.
 - [Native boundary](docs/native-boundary.md): exact C ABI, provenance, loading.
 - [Compatibility](docs/compatibility.md): RID status, wrapper/core matrix.
-- [v2.0.5 qualification](docs/v2-qualification.md): reliability boundary and known upstream limitations, with the v2.0.7 requalification rerun appended.
+- [v2 qualification](docs/v2-qualification.md): reliability boundary and known upstream limitations, with the v2.0.7 and v2.0.12 requalification reruns appended.
 - [Hardening](docs/hardening.md): stress, loader/tamper matrices, privacy, release decision.
 - [Verification](docs/verification.md): executed M0–M2.5 evidence.
 - [Decision 0001](docs/decisions/0001-wrap-official-minigraf-c.md): why we wrap minigraf-c.

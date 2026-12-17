@@ -84,18 +84,18 @@
                            },
                  "toolchain":  {
                                    "linux-x64":  {
-                                                     "rustc":  "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-                                                     "cargo":  "cargo 1.99.1 (5f94df478 2026-08-27)",
+                                                     "rustc":  "rustc 1.100.1 (20ddd0171 2026-11-25)",
+                                                     "cargo":  "cargo 1.100.1 (3acc79c0c 2026-11-05)",
                                                      "cbindgen":  "cbindgen 0.29.4"
                                                  },
                                    "osx-arm64":  {
-                                                     "rustc":  "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-                                                     "cargo":  "cargo 1.99.1 (5f94df478 2026-08-27)",
+                                                     "rustc":  "rustc 1.100.1 (20ddd0171 2026-11-25)",
+                                                     "cargo":  "cargo 1.100.1 (3acc79c0c 2026-11-05)",
                                                      "cbindgen":  "cbindgen 0.29.4"
                                                  },
                                    "win-x64":  {
-                                                   "rustc":  "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-                                                   "cargo":  "cargo 1.99.1 (5f94df478 2026-08-27)",
+                                                   "rustc":  "rustc 1.100.1 (20ddd0171 2026-11-25)",
+                                                   "cargo":  "cargo 1.100.1 (3acc79c0c 2026-11-05)",
                                                    "cbindgen":  "cbindgen 0.29.4"
                                                }
                                },
@@ -109,22 +109,22 @@
                                 "win-x64":  {
                                                 "rid":  "win-x64",
                                                 "binary":  "minigrafsharp_shim.dll",
-                                                "binary_sha256":  "C7A02653297482D64086CB38C275E6C5DCA48AE2B1AF050FB4CF975DEC2D070E",
-                                                "binary_bytes":  2357760,
+                                                "binary_sha256":  "3FC3A2DE77273F8CEB2A0FC32A744C4F321031A4960DA78FAF58EC987F2947C6",
+                                                "binary_bytes":  2361856,
                                                 "qualified":  true
                                             },
                                 "linux-x64":  {
                                                   "rid":  "linux-x64",
                                                   "binary":  "libminigrafsharp_shim.so",
-                                                  "binary_sha256":  "36DF913A482FAD16D45C3F4564C0D1C7C4182CCDFCC90F9CAFA67DAD0DD13AB8",
-                                                  "binary_bytes":  2960536,
+                                                  "binary_sha256":  "A5F06C33595A88B4154B4AAB04E6405AC67F7D49D5AE40349E476D3E6CA801BC",
+                                                  "binary_bytes":  3024104,
                                                   "qualified":  true
                                               },
                                 "osx-arm64":  {
                                                   "rid":  "osx-arm64",
                                                   "binary":  "libminigrafsharp_shim.dylib",
-                                                  "binary_sha256":  "45B3654C2859A6ACB71A373A48CC29997D868F47231BFC2D929747C9A8451759",
-                                                  "binary_bytes":  2535024,
+                                                  "binary_sha256":  "05FEF68C23E3A064C565E45C5EA7E8D4E5A5A5466810516BFE4CFAD8166BDE4D",
+                                                  "binary_bytes":  2561872,
                                                   "qualified":  true
                                               }
                             }
