@@ -19,9 +19,9 @@ that CI qualified on their own OS, so qualified = packaged.
 
 | RID | Asset source | Packaged | Qualified | NativeAOT | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `win-x64` | upstream windows x86_64 zip | yes | yes (v2.0.12 + M3.2 requalification: CI run 50149647879, 2026-12-17; initial 2.0.7 + M3.2 qualification run 39093197042, 2026-10-18) | yes (net10.0) | lifecycle + execution + persistence + v2 qualification + M3 prepared/transaction/options/error/value/identity + shim packaging + extended storage matrix |
-| `linux-x64` | upstream linux x86_64 | yes | yes (v2.0.12 + M3.2 requalification: CI run 50149647879, 2026-12-17; initial 2.0.7 + M3.2 qualification run 39093197042, 2026-10-18) | yes (net10.0) | CI-qualified on `ubuntu-latest`; engine suites + shim harnesses + package consumption + extended storage matrix |
-| `osx-arm64` | upstream macos universal2 | yes | yes (v2.0.12 + M3.2 requalification: CI run 50149647879, 2026-12-17; initial 2.0.7 + M3.2 qualification run 39093197042, 2026-10-18) | yes (net10.0) | CI-qualified on `macos-latest`; engine suites + shim harnesses + package consumption + extended storage matrix |
+| `win-x64` | upstream windows x86_64 zip | yes | yes (v2.0.12 + M3.2 requalification: CI run 50152606332, 2026-12-17; initial 2.0.7 + M3.2 qualification run 39093197042, 2026-10-18) | yes (net10.0) | lifecycle + execution + persistence + v2 qualification + M3 prepared/transaction/options/error/value/identity + shim packaging + extended storage matrix |
+| `linux-x64` | upstream linux x86_64 | yes | yes (v2.0.12 + M3.2 requalification: CI run 50152606332, 2026-12-17; initial 2.0.7 + M3.2 qualification run 39093197042, 2026-10-18) | yes (net10.0) | CI-qualified on `ubuntu-latest`; engine suites + shim harnesses + package consumption + extended storage matrix |
+| `osx-arm64` | upstream macos universal2 | yes | yes (v2.0.12 + M3.2 requalification: CI run 50152606332, 2026-12-17; initial 2.0.7 + M3.2 qualification run 39093197042, 2026-10-18) | yes (net10.0) | CI-qualified on `macos-latest`; engine suites + shim harnesses + package consumption + extended storage matrix |
 | `linux-arm64` | upstream linux aarch64 | no | no | unqualified | deferred: no runner yet |
 | `osx-x64` | upstream macos universal2 | no | no | unqualified | deferred: universal2 asset matches, no runner yet |
 
@@ -164,12 +164,13 @@ v2.0.12 binaries; see [v2-qualification.md](v2-qualification.md)):
   `.wal` is accepted and the WAL replays (#535); a newer `.graph` beside an
   older `.wal` is accepted and does not remove newer checkpointed facts
   (extended matrix probe Q14).
-- Zero-length/all-zero files open as a new empty database by design (torn
-  first write tolerance); a non-zero truncated file fails closed with
-  `STG-045`.
+- A zero-length file opens as a new empty database (torn first write
+  tolerance, measured on v2.0.12); a non-zero truncated file fails closed
+  (`minigraf_open` NULL -> `MinigrafOpenException`; all-zero 4096 bytes and
+  100/4096/14336/40959-byte truncations refused in the 2026-12-17 probe).
 
 Qualified RIDs for this requalification: `win-x64`, `linux-x64` and
-`osx-arm64`, executed on their own OSes by CI run 50149647879 (2026-12-17,
+`osx-arm64`, executed on their own OSes by CI run 50152606332 (2026-12-17,
 all 11 jobs green; format, three `dist`, `pack`, six `consume` including
 NativeAOT on net10.0) after local win-x64 qualification. No unqualified RID
 is recorded as passed; `linux-arm64` and `osx-x64` remain unqualified.

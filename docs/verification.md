@@ -1141,3 +1141,72 @@ semantics change.
 `0.1.0-preview.3` and `0.1.0-preview.4` remain published and immutable.
 `linux-arm64` and `osx-x64` remain unbuilt and unqualified, never recorded
 as passed.
+# Qualification record (0.1.0-preview.6 candidate, Minigraf v2.0.12 pin refresh)
+
+Commission: `MINIGRAFSHARP-UPSTREAM-ALIGNMENT-AND-STORAGE-QUALIFICATION-01`.
+This section records the unpublished `0.1.0-preview.6` candidate; it does not
+record a release. Detailed evidence is in
+`docs/evidence/MINIGRAFSHARP-UPSTREAM-ALIGNMENT-AND-STORAGE-QUALIFICATION-01/`.
+
+- Branch: `commission/minigrafsharp-upstream-alignment-and-storage-qualification-01`
+  from baseline `55d9126d4571c1c48c201facfe976030399dd2b0`; source commits
+  `aa9db19` and `5dad5d0`; evidence/provenance commit(s) follow.
+- Pin: Minigraf core and minigraf-c moved `v2.0.7` -> `v2.0.12` (core
+  commit `8ef9d46c6b3d0023cea7a9a4613f20032d484866`, minigraf-c commit
+  `cabe69ad73b523cc1cba29ed1186d773d4c6768b`). `minigraf.h` is
+  hash-identical to v2.0.5/v2.0.7 (1,297 bytes, SHA-256
+  `8603C0745EDE143BC9C231E2812E7BCDC2E9B37186CF3E99E8E8F9AE442ADE7D`),
+  format v7 unchanged. Owned shim ABI `0.1.0` unchanged, generated header
+  byte-identical (6,745 bytes, SHA-256 `38B7FEE0...70FBA92`);
+  `source_revision` moved 1 -> 2 and the identity token reports core
+  `2.0.12` / `8ef9d46c...`. Managed public surface unchanged (24 types);
+  package version `0.1.0-preview.6` (unpublished).
+- Local win-x64 qualification: shim `cargo --locked` tests (14 + 18) and
+  release build passed; 11 managed harnesses x 2 TFMs = 750 checks, 0 FAIL,
+  0 SKIP (375 per TFM; `QualificationTests` 60, `TransactionQualificationTests`
+  20 extended; Q14 newer graph + older WAL, Q15 cross-process lock, #477
+  explicit-tx retract/reassert probe included).
+- CI run https://github.com/jenolaszlo-sketch/minigraf-sharp/actions/runs/50152606332
+  on `5dad5d0`: all 11 jobs green (format, `dist` win-x64/linux-x64/osx-arm64,
+  `pack`, six `consume` with NativeAOT on net10.0). Superseded run
+  `50149647879` on `aa9db19` was cancelled during a macOS runner-queue
+  wait and is not counted.
+- Candidate artifact from that run: `MinigrafSharp.0.1.0-preview.6.nupkg`,
+  6,924,443 bytes, SHA-256
+  `C611ABD905F4386DFCF49149E351712D6F151F739DFA02746AE4E18C4CAA58F1`,
+  nuspec repository commit `5dad5d0d43b1268857f29e9109cfdc09ab09f92a`.
+  `eng/Verify-NativeStaging.ps1` passed for all three RIDs and
+  `eng/Verify-Package.ps1` passed all package checks against the same
+  run's staging artifacts.
+- Provenance note: the win-x64 shim is not byte-reproducible across CI runs
+  (PE timestamp/debug identity; 24 bytes differ between runs `50149647879`
+  and `50152606332`; Linux/macOS shims and all engine binaries are
+  byte-identical). `native/upstream.json` is updated in the evidence commit
+  to pin the packaged win-x64 shim SHA-256
+  `FE3E52C951DBA35A1868523FC2A208B389382F9999EDF7FC6932A787982DEFC1`.
+  A later rebuild changes this hash and the package hash; publication must
+  re-verify and re-bind, never reuse this hash for a different artifact.
+- Isolated Policy Store-shaped consumer against the packed candidate
+  (`PackageReference` from a local feed only, no project reference): clean
+  restore/build; 23/23 PASS on net8.0 and net10.0. Storage-edge probe:
+  zero-length file opens empty (fail-open limitation), all-zero 4,096 bytes
+  and truncations 100/4096/14336/40959 of 40,960 bytes refused, old graph +
+  newer WAL opens with silent loss (#535), newer graph + older WAL also
+  opens without refusal, torn WAL 109 -> 54 bytes opens with checkpointed
+  base only.
+- Storage limitations remain on v2.0.12 and are documented in
+  `14-STORAGE-LIMITATIONS-STATEMENT.md`: #535 mixed graph/WAL acceptance,
+  zero-length fail-open, #371/#287 same-tx multi-values, #477 explicit-tx
+  retract/reassert, #435/#374 valid-time window non-replacement, bounded
+  process-kill checkpoint evidence only (#374). No power-loss claim; no
+  power-loss test was performed.
+- Policy Store admission: **WITHHELD** on this commission's evidence
+  (`09-POLICY-STORE-ISOLATED-CONSUMER-QUALIFICATION.md`); conditional
+  admission requires explicit owner acceptance of the compensated envelope
+  and residual risks. No Policy Store file was modified.
+- Release state: unpublished candidate; owner review pending. No merge to
+  `main`, tag, release or publication was performed by the commission.
+  User-owned uncommitted `ROADMAP.md` is preserved untouched.
+- Track B (`track-b/minigraf-v3-feasibility`): experimental `v3.0.0-alpha`
+  feasibility, migration and storage requalification recorded in deliverables
+  16-19; not releasable, not mixed into Track A.

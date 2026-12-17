@@ -204,7 +204,7 @@ Measured matrix on the v2.0.12 engine (probe source:
 `tests/MinigrafSharp.QualificationTests` and
 `tests/MinigrafSharp.TransactionQualificationTests`, `win-x64`,
 `net8.0` + `net10.0`; the same harnesses execute on `linux-x64` and
-`osx-arm64` in CI run 50149647879):
+`osx-arm64` in CI run 50152606332):
 
 | Area | v2.0.12 result | Status |
 | --- | --- | --- |
@@ -220,7 +220,9 @@ Measured matrix on the v2.0.12 engine (probe source:
 | Old graph + newer WAL (#535) | accepted; newer WAL replays over restored graph | upstream limitation |
 | Newer graph + older WAL (Q14) | accepted; observed values gen1,gen2,gen3 (stale WAL does not delete newer checkpointed facts, accepted without refusal) | upstream limitation |
 | Truncated/short file | 100 bytes of valid file -> `MinigrafOpenException`; never silent empty | qualified |
-| Zero-length / all-zero file | opens as new empty database (torn-first-write tolerance) | upstream limitation/observed |
+| Zero-length file | opens as new empty database (torn-first-write tolerance; fail-open limitation) | upstream limitation/observed |
+| All-zero 4096-byte file | refused (`minigraf_open` NULL -> `MinigrafOpenException`), fail-closed on v2.0.12 | qualified |
+| Other truncations (100 / 4096 / 14336 / 40959 of 40960 bytes) | all refused fail-closed | qualified |
 | Torn WAL | opens; checkpointed generation visible, uncheckpointed entries lost | observed/limited |
 | Temporal reads (`:valid-at` / `:as-of`) | before/inside/after/any = 0/1/0/1; `:as-of 1` first-tx view | qualified |
 | Recursive rules | derive correctly; session-local, re-declare per open | observed/qualified |
