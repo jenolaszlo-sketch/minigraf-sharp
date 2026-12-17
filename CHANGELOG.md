@@ -3,12 +3,11 @@
 Format follows Keep a Changelog. Versions follow SemVer for the managed
 package and never copy the upstream Minigraf version number.
 
-## [0.1.0-preview.6] - 2026-12-17 (unpublished candidate; owner review pending)
+## [0.1.0-preview.6] - 2026-12-17
 
-Pin-refresh and requalification candidate from commission
-`MINIGRAFSHARP-UPSTREAM-ALIGNMENT-AND-STORAGE-QUALIFICATION-01`. Not
-published, merged or tagged by the commission branch; publication remains
-an owner decision through the existing trusted-publishing workflow.
+Pin-refresh and requalification release from commission
+`MINIGRAFSHARP-UPSTREAM-ALIGNMENT-AND-STORAGE-QUALIFICATION-01`. Published
+via the trusted-publishing workflow from the qualified CI run.
 
 ### Changed
 
