@@ -1,0 +1,83 @@
+﻿PASS: loader: nonexistent file fails closed
+PASS: loader: zero-byte file fails closed
+PASS: loader: random-byte file fails closed
+PASS: loader: directory override without asset fails closed
+PASS: loader: expected filename as a directory fails closed
+PASS: loader: missing parent directory fails closed
+PASS: staged native asset present for win-x64
+asset: D:\temp\MINIGRAFSHARP-UPSTREAM-ALIGN-01\track-b\managed-v3\MinigrafSharp.IntegrationTests\runtimes\win-x64\native\minigraf.dll
+PASS: expected minigraf-c exports present
+PASS: OpenMemory succeeds
+PASS: Dispose succeeds
+PASS: repeated dispose is safe
+PASS: 100 open/dispose cycles succeed
+PASS: concurrent open/dispose succeeds
+PASS: child probe executable known
+PASS: LoadedPath reports staged asset
+loaded: D:\temp\MINIGRAFSHARP-UPSTREAM-ALIGN-01\track-b\managed-v3\MinigrafSharp.IntegrationTests\runtimes\win-x64\native\minigraf.dll
+PASS: null datalog rejected
+PASS: disposed ExecuteRaw throws ObjectDisposedException
+PASS: transact returns non-empty raw JSON
+PASS: transact JSON has transacted shape
+PASS: query raw JSON contains Alice
+PASS: unicode value round-trips exactly
+PASS: malformed datalog throws MinigrafExecutionException
+PASS: execution exception carries native diagnostic
+PASS: repeated malformed calls fail predictably
+PASS: valid call succeeds after failures
+PASS: alternating invalid/valid does not poison handle
+PASS: 1000 mixed ExecuteRaw calls succeed
+PASS: racy valid calls all succeed (480/480)
+PASS: racy failures all diagnosed (480/480)
+PASS: no empty failure diagnostic
+PASS: no unexpected outcome
+PASS: Execute transact decodes MinigrafTransactionResult
+PASS: Execute query decodes rows
+PASS: engine integer decodes exactly
+PASS: engine negative integer decodes
+PASS: engine float decodes
+PASS: engine booleans decode
+PASS: engine nil decodes to Null
+PASS: Execute retract decodes MinigrafRetractionResult
+PASS: retracted fact leaves the current view
+PASS: rule definition decodes Ok
+PASS: multi-variable query finds row
+PASS: positional access matches named access
+PASS: named age access
+PASS: TryGetValue miss is false
+PASS: unknown variable throws KeyNotFound
+PASS: unicode survives Execute()
+PASS: Execute null rejected
+PASS: disposed Execute throws ObjectDisposedException
+PASS: malformed Datalog is execution failure, not result failure
+PASS: file-backed Execute works
+PASS: file-backed ExecuteRaw works
+  files after file-backed open: new.db
+PASS: file-backed open creates files
+PASS: write/checkpoint/close/reopen preserves state
+PASS: close without checkpoint still persists (observed, not a crash guarantee)
+PASS: checkpoint succeeds mid-session
+PASS: checkpointed state survives reopen
+PASS: first reopen sees A
+PASS: second reopen sees A + B
+PASS: empty database reopens with empty results
+PASS: unicode path round-trips persistence
+PASS: missing parent directory fails with MinigrafOpenException
+PASS: directory as database path fails with MinigrafOpenException
+  double-open: second handle rejected (recorded): minigraf_open returned NULL for 'C:\Users\Laszlos\AppData\Local\Temp\MinigrafSharp.Tests\d4c6ddcdf5734b8fb9c5ea06c32b8ece\double.db'. minigraf-c v2.0.12 exposes no error handle for failed opens, so no further native diagnostic is available.
+PASS: first handle usable after double-open attempt
+PASS: disposed Checkpoint throws ObjectDisposedException
+  checkpoint on memory db: success
+PASS: memory database usable around Checkpoint
+PASS: alternation: 300 failures diagnosed and 300 later successes (300/300)
+PASS: execute soak: 10000 mixed ops (8000 ok / 2000 fail)
+PASS: lifecycle: 5000 in-memory open/dispose cycles complete
+PASS: lifecycle: handle growth bounded (276 -> 275, delta -1)
+PASS: persistence: 200 accumulating write/checkpoint/reopen cycles all visible (200)
+PASS: parallel: 8 independent databases stay isolated (no cross-talk)
+PASS: same-handle concurrency: 600 ok / 600 diagnosed / 0 unexpected
+PASS: dispose race: 20 rounds, only ObjectDisposedException, no unsafe failure
+PASS: privacy: sentinel value stored and read back
+  privacy: execution-exception echoes caller sentinel = False (native diagnostic behavior)
+PASS: privacy: execution exception inspected
+ALL INTEGRATION TESTS PASSED

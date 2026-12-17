@@ -1,0 +1,95 @@
+﻿qualification target: Minigraf 2.0.12 / minigraf-c 2.0.12, RID win-x64
+FAIL: gate Minigraf 2.0.12
+FAIL: gate minigraf-c 2.0.12
+  Q1 same-transaction visible rows: 1
+  Q1 split-transaction visible rows: 2
+PASS: Q1 same-tx multi-value shows known v2 loss (1 of 2)
+PASS: Q1 split-tx control reads both values
+  Q1 file visible rows: 1 -> 2
+PASS: Q1 checkpoint/reopen restores hidden same-tx value
+PASS: Q2 Datalog retract/retransact keeps the fact
+  Q2 core WriteTransaction-level issue (#477) is outside the official C Datalog surface; exercised through the owned shim in TransactionQualificationTests
+  Q10 window reads before/inside/after/any: 0/1/0/1
+PASS: Q10 window reads behave
+  Q3 overlapping-window visible rows: 2
+PASS: Q3 overlapping windows both visible (known v2 non-replacement)
+PASS: Q3 observations stable across checkpoint
+PASS: Q10 temporal fixture survives checkpoint/reopen
+  Q10 current=<2 rows>, as-of-1=Alice
+PASS: Q10 current view keeps both assertions
+PASS: Q10 :as-of 1 shows first-transaction view
+  recursive reachable rows before reopen: 2
+PASS: recursive rule derives transitively
+  recursive rows after reopen without re-register: 0
+PASS: rules are session-local (re-register after reopen)
+PASS: re-registered rules derive over persisted facts
+PASS: Q13 normal close/reopen persists (control)
+  Q13b WAL while open=True after dispose=False
+PASS: Q13b clean dispose flushes WAL via close-time checkpoint
+  Q8 valid .graph bytes: 24576
+PASS: Q8 truncated file fails open (never silent empty)
+PASS: Q8 all-zeros short file opens as new empty database
+PASS: Q8 zero-length file opens as new empty database
+PASS: Q9 stager reached checkpointed+WAL state
+PASS: Q9 WAL survives abrupt stop
+  Q9 WAL bytes before torn truncate: 103
+  Q9 rows after torn WAL: checkpointed A=1, uncheckpointed B=0
+PASS: Q9 torn WAL still opens with checkpointed generation
+PASS: Q5 gen3 WAL staged
+  Q5 manifest: gen1-graph size=24576 sha256=B05A1F6D9CE524D50805D428D5C3C81FCA38FDD794C3A72A475E5882402642F0
+  Q5 manifest: gen3-wal size=106 sha256=3CF1E3512276F109ECEDE079EE2B5D80F25EA31A888CCF9121C5B3E21944AAE3
+  Q5 old-graph + newer-WAL accepted=True rows=2
+PASS: Q5 v2 accepts old-graph + newer-WAL replay (known unsafe, restore with care)
+  Q14 manifest: gen1-graph size=24576 sha256=F813F2B1E1F7AD5C83D48305FA4E7768999D683AFB1C027C8DD2D00D20C4BAD4
+PASS: Q14 older WAL stager reached uncheckpointed gen2 state
+  Q14 manifest: older-wal size=106 sha256=273E052537F7D02177171A93C68E7648CFDE2400051FE0E6CF63E459B5FB3EE7
+  Q14 manifest: newer-graph size=32768 sha256=FAD92C18FAE4E93D5A6DA82CC66FFD28299C2F0DD7613810DCA8288E13539248
+  Q14 newer-graph + older-WAL accepted=True rows=3 detail=
+  Q14 observed values: gen1,gen2,gen3
+PASS: Q14 newer checkpointed facts survive stale older WAL replay
+PASS: Q14 stale older WAL accepted by v2 (observed rows=3; upstream #535 family)
+PASS: Q15 holder reached open-locked state
+  Q15 contender exit=2 out='ERROR:MinigrafOpenException:minigraf_open returned NULL for 'C:\Users\Laszlos\AppData\Local\Temp\MinigrafSharp.Qualification\1eef644f4fc6415c8d1cb48b819723f3\victim.db'. minigraf-c v2.0.12 exposes no error handle for failed opens, so no further native diagnostic is available.' err=''
+PASS: Q15 second process open attempt completed without hanging
+PASS: Q15 second writer refused while first process holds the database lock
+PASS: Q15 holder data survives termination and reopens after lock release
+  Q7 killed-after-write recovered: 5/5
+PASS: Q7 returned writes survive abrupt termination (5/5)
+  Q4-control values: A,B
+PASS: Q4-control checkpoint sequence keeps A+B without kill
+  Q11 in-memory: single scan=1 valueBound=1; multi scan=2 valueBound=1; int scan=2 valueBound=1
+PASS: Q11 single-valued entity/value lookup works
+PASS: Q11 multi-valued scan sees both; value-bound finds entity
+PASS: Q11 integer entity/value lookup works
+  Q11b reopened scan=2 valueBound=1
+PASS: Q11b reopened scan and value-bound lookup both work
+  Q11c two-session reopened scan=2 valueBound=1
+PASS: Q11c two-session reopened scan and value-bound both work
+PASS: Q-rule keyword-entity ref normalizes to keyword text (:a) (actual ':a', expected ':a')
+PASS: Q-rule keyword-entity ref normalizes to keyword text (:b) (actual ':b', expected ':b')
+PASS: Q-rule INT-022 case passes: chain called with a literal argument
+PASS: Q-rule chain ?x :c returns exactly the producers of :c (actual ':a,:b', expected ':a,:b')
+PASS: Q-rule chain from :a reaches through the recursive body (actual ':b,:c', expected ':b,:c')
+PASS: Q-rule same predicate bound and free: the free call keeps every edge (actual ':b|:a|:b,:b|:b|:c', expected ':b|:a|:b,:b|:b|:c')
+PASS: Q-rule literal-first variant still returns every edge (actual ':b|:a|:b,:b|:b|:c', expected ':b|:a|:b,:b|:b|:c')
+PASS: Q-rule an unadorned rule call beside a literal call keeps every edge (actual ':b|:a|:b,:b|:b|:c', expected ':b|:a|:b,:b|:b|:c')
+PASS: Q-rule fully bound call beside a free call keeps its rows (actual ':b', expected ':b')
+PASS: Q-rule variable-bound call beside a literal call is not over-guarded (actual ':a|:b|:a,:a|:b|:b', expected ':a|:b|:a,:a|:b|:b')
+PASS: Q-rule a call inside an unseeded or branch keeps the joined rows (actual ':b', expected ':b')
+PASS: Q-rule a call inside an unseeded not clause keeps filtering
+PASS: Q-or cross product over a no-shared-variable or: 4 rows
+PASS: Q-or clause order does not change the cross product
+PASS: Q-or cross product keeps earlier variables: two z values
+PASS: Q-or the cross product pairs two ?z values with one ?p value
+PASS: Q-or a no-match branch pair returns no rows at all
+PASS: Q-or the seeded path (not branch) gives the same cross product
+PASS: Q-or the same or in a rule body cross products
+PASS: Q-or incoming rows with a pseudo-attribute still join
+  Q4 round 0: killReachedLoop=128 loopFinished=False reopened=True priorSurvived=True loopBefore=130 loopAfter=130
+  Q4 round 1: killReachedLoop=368 loopFinished=False reopened=True priorSurvived=True loopBefore=370 loopAfter=370
+  Q4 round 2: killReachedLoop=291 loopFinished=False reopened=True priorSurvived=True loopBefore=292 loopAfter=292
+  Q4 round 3: killReachedLoop=89 loopFinished=False reopened=True priorSurvived=True loopBefore=90 loopAfter=90
+  Q4 round 4: killReachedLoop=76 loopFinished=False reopened=True priorSurvived=True loopBefore=77 loopAfter=77
+  Q4 checkpoint-loop kills preserve database: 5/5
+PASS: Q4 kills during checkpoint loop reopen cleanly and preserve prior data (5/5)
+2 QUALIFICATION TEST(S) FAILED
