@@ -6,8 +6,7 @@ an embedded single-file bi-temporal graph database with Datalog queries.
 > MinigrafSharp is an independent .NET binding for Minigraf and is not
 > currently an official Project Minigraf package.
 
-> Status: preview release candidate `0.1.0-preview.6` (unpublished; owner
-> review pending), qualified by CI for
+> Status: preview release `0.1.0-preview.6` published on NuGet.org, qualified by CI for
 > `win-x64`, `linux-x64` and `osx-arm64` (`net8.0`/`net10.0`, NativeAOT on
 > net10.0). The public API is `MinigrafDatabase.OpenMemory()` /
 > `Open(string)` plus `ExecuteRaw(string)` returning raw native JSON,
@@ -35,14 +34,11 @@ an embedded single-file bi-temporal graph database with Datalog queries.
 
 ## Install
 
-When published, install with no native setup, Rust, or environment
-variables:
-
 ```sh
-dotnet add package MinigrafSharp
+dotnet add package MinigrafSharp --version 0.1.0-preview.6
 ```
 
-Until then, build the preview package locally (see
+To build the preview package locally (see
 [docs/packaging.md](docs/packaging.md)):
 
 ```powershell
@@ -102,6 +98,24 @@ runtime identity, file persistence, storage/recovery/temporal
 qualification, NativeAOT, trimming). No backup or crash-safety guarantees
 are claimed beyond the qualified observations in
 [docs/v2-qualification.md](docs/v2-qualification.md).
+
+## Known storage limitations (upstream v2.0.12)
+
+The pinned upstream engine has the following documented limitations (L01–L07).
+MinigrafSharp adds no separate storage layer and cannot repair these:
+
+| ID | Limitation | Consumer handling |
+|---|---|---|
+| **L01** | Zero-length `.graph` opens as new empty database (fail-open) | Independent manifest loader with expected generation+digest; never treat open success as proof of loaded state |
+| **L02** | Old `.graph` + newer `.wal` opens silently; intermediate committed generation lost (#535) | Never mix backups and WAL; preserve full file family; quiesce→checkpoint→copy→hash |
+| **L03** | Newer `.graph` + stale older `.wal` opens silently; stale WAL ignored | Same as L02; forbid graph/WAL mixing |
+| **L04** | Same-transaction multi-values: live view loses one value until checkpoint/reopen (#371/#287) | Split writes: one attribute value per transaction; never write same attribute twice |
+| **L05** | Retract + re-assert in one explicit `MinigrafWriteTransaction` commits retracted (#477) | Do not retract+reassert in one explicit write tx; use Datalog statements or distinct revision attributes |
+| **L06** | Valid-time windows do not replace/close: later overlapping window leaves both visible (#435/#374) | Model valid-time closure explicitly in consumer; do not rely on engine replacement |
+| **L07** | Checkpoint crash-atomicity not guaranteed upstream (#374); bounded process-kill probes only | Explicit checkpoint cadence, backups, verify-after-reopen; treat as bounded process-kill evidence only |
+
+Policy Store admission remains **WITHHELD** (see
+[docs/evidence/.../D13-KNOWN-LIMITATIONS-AND-POLICY-STORE-ADMISSION-REGISTER.md](docs/evidence/MINIGRAFSHARP-RELEASE-QUALIFICATION-AND-PUBLICATION-01/D13-KNOWN-LIMITATIONS-AND-POLICY-STORE-ADMISSION-REGISTER.md)).
 
 ## Learn more
 

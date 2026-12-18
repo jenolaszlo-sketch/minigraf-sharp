@@ -3,7 +3,7 @@
 Format follows Keep a Changelog. Versions follow SemVer for the managed
 package and never copy the upstream Minigraf version number.
 
-## [0.1.0-preview.6] - 2026-12-17
+## [0.1.0-preview.6] - 2026-12-18
 
 Pin-refresh and requalification release from commission
 `MINIGRAFSHARP-UPSTREAM-ALIGNMENT-AND-STORAGE-QUALIFICATION-01`. Published
@@ -22,7 +22,7 @@ via the trusted-publishing workflow from the qualified CI run.
 - Owned shim crate pin `minigraf = "=2.0.12"`; `Cargo.lock` refreshed;
   identity token now reports core version `2.0.12` and commit
   `8ef9d46c6b3d0023cea7a9a4613f20032d484866`.
-- Upstream v2.0.8-v2.0.11 query/data-integrity fixes adopted through the
+- Upstream v2.0.8-v2.0.12 query/data-integrity fixes adopted through the
   core pin (including >4-element fact `PRS-108`, prepared query limit
   options, `checkpoint`/`prepare`/prepared execution inside an active
   write transaction returning structured `Internal`/`INT-001`).
@@ -89,7 +89,7 @@ unqualified.
 
 - M3.2a native characterization: 16 measured probes against the pinned
   Minigraf 2.0.7 core (
-ative/shim/tests/characterization.rs, run inside
+  ative/shim/tests/characterization.rs, run inside
   every dist job via cargo test --locked) covering transaction
   creation/commit/rollback/drop/reentrancy/blocking/failure state, open
   options (wal_checkpoint_threshold, limits, in-memory no-ops), stable
@@ -311,7 +311,7 @@ ative/shim/tests/characterization.rs, run inside
   `cargo --locked` tests, shim harness (14/14), managed prepared-query
   harness (26/26), engine suites, staging verification, package assembly,
   package verifier self-test, and package consumption with a prepared
-  query plus the `MINIGRAFSHARP_SHIM_NATIVE_PATH` fail-closed matrix.
+  query plus the `MINIGRAFSHIM_NATIVE_PATH` fail-closed matrix.
   CI run 39038565443 on revision `6b96043` is green across format, three
   `dist` jobs, `pack`, and six `consume` jobs (net8/net10, NativeAOT on
   net10). Evidence in `docs/verification.md` "M3.1c evidence", including

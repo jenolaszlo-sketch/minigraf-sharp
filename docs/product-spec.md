@@ -204,40 +204,40 @@ Suggested repository structure:
 
 ```text
 minigraf-sharp/
-├── src/
-│   └── MinigrafSharp/
-│       ├── Interop/
-│       ├── Native/
-│       ├── Results/
-│       ├── Errors/
-│       └── MinigrafDatabase.cs
-├── tests/
-│   ├── MinigrafSharp.Tests/
-│   └── MinigrafSharp.IntegrationTests/
-├── samples/
-│   ├── MinigrafSharp.QuickStart/
-│   └── MinigrafSharp.AotSmoke/
-├── native/
-│   ├── include/
-│   ├── upstream.json
-│   ├── assets/
-│   └── legal/
-├── eng/
-├── docs/
-│   ├── product-spec.md
-│   ├── architecture.md
-│   ├── native-boundary.md
-│   ├── compatibility.md
-│   ├── verification.md
-│   ├── public-api.txt
-│   └── decisions/
-├── Directory.Build.props
-├── MinigrafSharp.slnx
-├── README.md
-├── ROADMAP.md
-├── CHANGELOG.md
-├── LICENSE
-└── NOTICE
+â”œâ”€â”€ src/
+â”‚   â””â”€â”€ MinigrafSharp/
+â”‚       â”œâ”€â”€ Interop/
+â”‚       â”œâ”€â”€ Native/
+â”‚       â”œâ”€â”€ Results/
+â”‚       â”œâ”€â”€ Errors/
+â”‚       â””â”€â”€ MinigrafDatabase.cs
+â”œâ”€â”€ tests/
+â”‚   â”œâ”€â”€ MinigrafSharp.Tests/
+â”‚   â””â”€â”€ MinigrafSharp.IntegrationTests/
+â”œâ”€â”€ samples/
+â”‚   â”œâ”€â”€ MinigrafSharp.QuickStart/
+â”‚   â””â”€â”€ MinigrafSharp.AotSmoke/
+â”œâ”€â”€ native/
+â”‚   â”œâ”€â”€ include/
+â”‚   â”œâ”€â”€ upstream.json
+â”‚   â”œâ”€â”€ assets/
+â”‚   â””â”€â”€ legal/
+â”œâ”€â”€ eng/
+â”œâ”€â”€ docs/
+â”‚   â”œâ”€â”€ product-spec.md
+â”‚   â”œâ”€â”€ architecture.md
+â”‚   â”œâ”€â”€ native-boundary.md
+â”‚   â”œâ”€â”€ compatibility.md
+â”‚   â”œâ”€â”€ verification.md
+â”‚   â”œâ”€â”€ public-api.txt
+â”‚   â””â”€â”€ decisions/
+â”œâ”€â”€ Directory.Build.props
+â”œâ”€â”€ MinigrafSharp.slnx
+â”œâ”€â”€ README.md
+â”œâ”€â”€ ROADMAP.md
+â”œâ”€â”€ CHANGELOG.md
+â”œâ”€â”€ LICENSE
+â””â”€â”€ NOTICE
 ```
 
 `Interop` and raw native handles remain internal.
@@ -481,11 +481,11 @@ Suggested public hierarchy:
 
 ```text
 MinigrafException
-├── MinigrafOpenException
-├── MinigrafQueryException
-├── MinigrafStorageException
-├── MinigrafNativeException
-└── MinigrafResultException
+â”œâ”€â”€ MinigrafOpenException
+â”œâ”€â”€ MinigrafQueryException
+â”œâ”€â”€ MinigrafStorageException
+â”œâ”€â”€ MinigrafNativeException
+â””â”€â”€ MinigrafResultException
 ```
 
 Do not over-classify when the official C ABI does not provide enough information.
