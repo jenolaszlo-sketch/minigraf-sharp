@@ -1,8 +1,14 @@
 name: ci
 
+permissions:
+  contents: read
+  actions: read
+
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - commission/minigrafsharp-license-notice-and-packaging-correction-01
   pull_request:
   workflow_dispatch:
 
@@ -29,6 +35,8 @@ jobs:
   # the owned shim for this host and run both shim harnesses. Staging
   # (engine + shim) uploads as an artifact consumed by the pack job.
   dist:
+    env:
+      REUSE_QUALIFIED_NATIVE: ${{ github.ref == 'refs/heads/commission/minigrafsharp-license-notice-and-packaging-correction-01' }}
     strategy:
       fail-fast: false
       matrix:
@@ -45,15 +53,36 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Admit qualified preview.6 staging
+        if: env.REUSE_QUALIFIED_NATIVE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RID: ${{ matrix.rid }}
+        run: |
+          git diff --exit-code 7a73070146c95b0658a602301b46dff685c1b211 HEAD -- native/shim native/include
+          if ($LASTEXITCODE -ne 0) { throw "Native sources changed since preview.6" }
+          gh run download 50237450598 -R $env:GITHUB_REPOSITORY -n "staging-$env:RID" -D "native/staging/$env:RID"
+          if ($LASTEXITCODE -ne 0) { throw "Cannot retrieve qualified staging" }
+          ./eng/Verify-NativeStaging.ps1 -Rid $env:RID
+          $upstream = Get-Content native/upstream.json -Raw | ConvertFrom-Json
+          $shim = $upstream.shim.assets.($env:RID)
+          $sha = (Get-FileHash "native/staging/$env:RID/$($shim.binary)").Hash
+          if ($sha -cne $shim.binary_sha256) { throw "Shim differs from the qualified preview.6 payload" }
       - uses: actions/setup-dotnet@v4
+        if: env.REUSE_QUALIFIED_NATIVE != 'true'
         with:
           dotnet-version: |
             8.0.x
             10.0.x
       - uses: dtolnay/rust-toolchain@stable
+        if: env.REUSE_QUALIFIED_NATIVE != 'true'
       - name: Install cbindgen (pinned, matching the provenance toolchain family)
+        if: env.REUSE_QUALIFIED_NATIVE != 'true'
         run: cargo install cbindgen@0.29.4 --locked
       - name: Stage, verify and qualify ${{ matrix.rid }}
+        if: env.REUSE_QUALIFIED_NATIVE != 'true'
         run: ./eng/Test-Dist.ps1 -Rid ${{ matrix.rid }}
       - uses: actions/upload-artifact@v4
         with:
@@ -91,7 +120,11 @@ jobs:
       - name: Verify staged assets
         run: ./eng/Verify-NativeStaging.ps1
       - name: Pack
-        run: dotnet pack src/MinigrafSharp/MinigrafSharp.csproj -c Release -p:MinigrafSharpEnablePack=true -o artifacts/packages
+        run: |
+          $project = 'src/MinigrafSharp/MinigrafSharp.csproj'
+          dotnet restore $project
+          if ($LASTEXITCODE -ne 0) { throw "Restore failed" }
+          dotnet pack $project --no-restore -c Release -p:MinigrafSharpEnablePack=true "-p:RepositoryCommit=$env:GITHUB_SHA" -o artifacts/packages
       - name: Verify package
         run: |
           $pkg = Get-ChildItem artifacts/packages/MinigrafSharp.*.nupkg | Select-Object -First 1 -ExpandProperty FullName

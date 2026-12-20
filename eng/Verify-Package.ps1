@@ -31,7 +31,8 @@
 param(
     [string]$PackagePath = "",
     [string[]]$ExpectedRids = @("win-x64", "linux-x64", "osx-arm64"),
-    [string]$StagingRoot = ""
+    [string]$StagingRoot = "",
+    [string]$ExpectedCommit = ""
 )
 
 Set-StrictMode -Version Latest
@@ -41,6 +42,16 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $upstreamPath = Join-Path $repoRoot "native/upstream.json"
 $upstream = Get-Content -LiteralPath $upstreamPath -Raw | ConvertFrom-Json
 if ([string]::IsNullOrWhiteSpace($StagingRoot)) { $StagingRoot = Join-Path $repoRoot "native/staging" }
+
+if (-not $ExpectedCommit) {
+    $ExpectedCommit = git -C $repoRoot rev-parse --verify HEAD
+    if ($LASTEXITCODE -ne 0) { throw "Cannot resolve expected package source revision." }
+}
+if ($ExpectedCommit -cnotmatch '^[0-9a-f]{40}$') { throw "ExpectedCommit must be a full Git commit SHA." }
+
+[xml]$project = Get-Content -LiteralPath (Join-Path $repoRoot "src/MinigrafSharp/MinigrafSharp.csproj") -Raw
+$packageVersion = $project.SelectSingleNode("/Project/PropertyGroup/Version").InnerText
+$repositoryUrl = $project.SelectSingleNode("/Project/PropertyGroup/RepositoryUrl").InnerText
 
 if ([string]::IsNullOrWhiteSpace($PackagePath)) {
     $pkgDir = Join-Path $repoRoot "artifacts/packages"
@@ -95,26 +106,75 @@ try {
     Write-Host "Package: $PackagePath"
     Write-Host "Entries: $($names.Count)"
 
-    # Managed assemblies (both TFMs).
-    Check ($names -contains "lib/net8.0/MinigrafSharp.dll") "managed net8.0 assembly present"
-    Check ($names -contains "lib/net10.0/MinigrafSharp.dll") "managed net10.0 assembly present"
+    $tfms = @($project.SelectSingleNode("/Project/PropertyGroup/TargetFrameworks").InnerText -split ';' |
+        Sort-Object)
+    $managed = @($names | Where-Object { $_ -like 'lib/*.dll' } | Sort-Object)
+    $expectedManaged = @($tfms | ForEach-Object { "lib/$_/MinigrafSharp.dll" })
+    Check (($managed -join ',') -ceq ($expectedManaged -join ',')) "exact managed assembly set"
 
-    # Legal / readme payload.
-    Check ($names -contains "LICENSE") "LICENSE present"
-    Check ($names -contains "NOTICE") "NOTICE present"
-    Check ($names -contains "README.md") "README present"
+    # Packaging must preserve the reviewed files byte-for-byte.
+    $legalFiles = @(
+        "LICENSE", "NOTICE", "README.md", "THIRD-PARTY-NOTICES.txt",
+        "LICENSES/minigraf/LICENSE-APACHE", "LICENSES/minigraf/LICENSE-MIT",
+        "LICENSES/minigraf-c/LICENSE-APACHE", "LICENSES/minigraf-c/LICENSE-MIT",
+        "LICENSES/rust-0ef1bc386/COPYRIGHT", "LICENSES/rust-0ef1bc386/LICENSE-APACHE",
+        "LICENSES/rust-0ef1bc386/LICENSE-MIT", "LICENSES/rust-20ddd0171/COPYRIGHT",
+        "LICENSES/rust-20ddd0171/LICENSE-APACHE", "LICENSES/rust-20ddd0171/LICENSE-MIT"
+    )
+    foreach ($path in $legalFiles) {
+        $entry = $zip.GetEntry($path)
+        Check ($null -ne $entry) "$path present"
+        if ($entry) {
+            $source = Join-Path $repoRoot $path
+            Check ((Get-EntrySha256 $entry) -ceq (Get-FileHash -LiteralPath $source).Hash) "$path matches source"
+        }
+    }
+
+    $core = $upstream.minigraf.tag
+    $binding = $upstream."minigraf-c".tag
+    $notice = $zip.GetEntry("NOTICE")
+    if ($notice) {
+        $reader = [IO.StreamReader]::new($notice.Open())
+        try { $noticeText = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        $declaration = @($noticeText -split '\r?\n' | Where-Object { $_ -clike 'Pinned baseline:*' })
+        Check ($declaration.Count -eq 1 -and $declaration[0] -ceq
+            "Pinned baseline: Minigraf $core, minigraf-c $binding (see native/upstream.json).") "NOTICE native versions match native/upstream.json"
+    }
+
+    $code = [char]96
+    $docDeclarations = @{
+        "README.md" = @("Pinned baseline: Minigraf core $code$core$code, minigraf-c $code$binding$code")
+        "docs/native-boundary.md" = @(
+            "Pinned baseline: Minigraf core $code$core$code",
+            "($($upstream.minigraf.commit)), minigraf-c $code$binding$code"
+        )
+        "docs/compatibility.md" = @(
+            "| Minigraf core | $code$core$code ",
+            "| minigraf-c | $code$binding$code "
+        )
+    }
+    foreach ($path in ($docDeclarations.Keys | Sort-Object)) {
+        $lines = Get-Content -LiteralPath (Join-Path $repoRoot $path)
+        foreach ($prefix in $docDeclarations[$path]) {
+            $matchingLines = @($lines | Where-Object { $_.StartsWith($prefix, [StringComparison]::Ordinal) })
+            Check ($matchingLines.Count -eq 1) "$path declares the pinned version ($prefix)"
+        }
+    }
 
     # Package identity from the nuspec inside the archive.
-    $nuspecEntry = $zip.Entries | Where-Object { $_.FullName -like "*.nuspec" } | Select-Object -First 1
+    $nuspecEntry = $zip.GetEntry("MinigrafSharp.nuspec")
     Check ($null -ne $nuspecEntry) "nuspec present"
     if ($null -ne $nuspecEntry) {
         $reader = New-Object System.IO.StreamReader($nuspecEntry.Open())
         try { [xml]$nuspec = $reader.ReadToEnd() } finally { $reader.Dispose() }
         $meta = $nuspec.package.metadata
         Check ($meta.id -eq "MinigrafSharp") "package id is MinigrafSharp"
-        Check ($meta.version -like "0.1.0-preview.*") "package version is preview line ($($meta.version))"
+        Check ($meta.version -ceq $packageVersion) "package version matches project ($packageVersion)"
         Check ($meta.license.type -eq "expression" -and $meta.license.'#text' -eq "Apache-2.0") "license is Apache-2.0 expression"
-        Check (-not [string]::IsNullOrWhiteSpace($meta.repository.url)) "repository url present"
+        $repository = $meta.SelectSingleNode("*[local-name()='repository']")
+        Check ($null -ne $repository -and $repository.GetAttribute("type") -ceq "git" -and
+            $repository.GetAttribute("url") -ceq $repositoryUrl -and
+            $repository.GetAttribute("commit") -ceq $ExpectedCommit) "package repository provenance matches the expected commit"
         $depNodes = $meta.SelectNodes(".//*[local-name()='dependency']")
         Check ($depNodes.Count -eq 0) "no external managed runtime dependencies"
     }
@@ -126,6 +186,13 @@ try {
     $expectedSet = @($ExpectedRids | Sort-Object -Unique)
     Check (($packagedRids -join ",") -eq ($expectedSet -join ",")) `
         "packaged RIDs are exactly [$($expectedSet -join ', ')] (found [$($packagedRids -join ', ')])"
+
+    $expectedNative = foreach ($rid in $ExpectedRids) {
+        "runtimes/$rid/native/$($upstream.assets."$rid".binary)"
+        "runtimes/$rid/native/$(Get-ShimBinaryName $rid)"
+    }
+    $nativeEntries = @($names | Where-Object { $_ -like 'runtimes/*/native/*' } | Sort-Object)
+    Check (($nativeEntries -join ',') -ceq (($expectedNative | Sort-Object) -join ',')) "exact native runtime inventory"
 
     foreach ($rid in $ExpectedRids) {
         $asset = $upstream.assets."$rid"

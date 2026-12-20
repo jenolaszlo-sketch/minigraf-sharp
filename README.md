@@ -91,6 +91,8 @@ non-finite floats arrive as null; see
 
 Pinned baseline: Minigraf core `v2.0.12`, minigraf-c `v2.0.12`
 (see [native/upstream.json](native/upstream.json)).
+Redistribution terms are in [NOTICE](NOTICE), [LICENSES](LICENSES) and
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 Qualified and packaged platforms: `win-x64`, `linux-x64`, `osx-arm64`
 (engine lifecycle, raw/typed execution, prepared queries, explicit
 transactions, typed options, structured errors, typed Ref/Keyword values,

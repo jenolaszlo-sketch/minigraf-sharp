@@ -14,3 +14,8 @@
 *.dylib binary
 native/include/minigraf.h binary
 native/include/minigrafsharp_shim.h text eol=lf
+
+# Preserve authoritative upstream legal material bytes.
+LICENSES/** -text
+NOTICE text eol=lf
+THIRD-PARTY-NOTICES.txt text eol=lf

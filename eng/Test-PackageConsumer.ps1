@@ -138,7 +138,7 @@ $previousShimPath = $env:MINIGRAFSHARP_SHIM_NATIVE_PATH
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("minigrafsharp-consumer-" + [System.Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $work | Out-Null
 
-$markers = @("override=absent", "Alice", "raw=True", "uni=True", "prepared=True", "Bob")
+$markers = @("override=absent", "Alice", "raw=True", "uni=True", "prepared=True", "Bob", "provider-surface=True")
 
 $program = @'
 using MinigrafSharp;
@@ -193,6 +193,36 @@ finally
     {
         try { if (File.Exists(f)) File.Delete(f); } catch { }
     }
+}
+
+// MiniGraph uses transaction-scoped Execute, typed rows and explicit commit/rollback.
+string providerPath = Path.Combine(Path.GetTempPath(), "minigrafsharp-provider-" + Guid.NewGuid().ToString("N") + ".graph");
+try
+{
+    const string FindVertex = "(query [:find ?id ?label :where [?v :graph/id ?id] [?v :graph/label ?label]])";
+    using (var graph = MinigrafPreparedDatabase.Open(providerPath))
+    {
+        using (var commit = graph.BeginWrite())
+        {
+            commit.Execute("""(transact [[:vertex :graph/id 42] [:vertex :graph/label "person"]])""");
+            var pending = (MinigrafQueryResult)commit.Execute(FindVertex);
+            if (pending.Rows.Count != 1 || pending.Rows[0]["?id"].GetInt64() != 42)
+                throw new InvalidOperationException("MiniGraph transaction read did not see its write.");
+            commit.Commit();
+        }
+        using var rollback = graph.BeginWrite();
+        rollback.Execute("""(transact [[:discarded :graph/id 43] [:discarded :graph/label "discarded"]])""");
+        rollback.Rollback();
+    }
+    using var reopened = MinigrafPreparedDatabase.Open(providerPath);
+    var result = (MinigrafQueryResult)reopened.Execute(FindVertex);
+    Console.WriteLine("provider-surface=" + (result.Rows.Count == 1
+        && result.Rows[0]["?id"].GetInt64() == 42 && result.Rows[0]["?label"].GetString() == "person"));
+}
+finally
+{
+    File.Delete(providerPath);
+    File.Delete(providerPath + ".wal");
 }
 '@
 

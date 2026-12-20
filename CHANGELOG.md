@@ -3,6 +3,14 @@
 Format follows Keep a Changelog. Versions follow SemVer for the managed
 package and never copy the upstream Minigraf version number.
 
+## [0.1.0-preview.7] - Candidate
+
+- Correct the native attribution to Minigraf and minigraf-c v2.0.12.
+  Published preview.5 and preview.6 both carried an older v2.0.5 notice.
+- Include the upstream license texts and a third-party notice for native code.
+- Verify package provenance, native assets, and required notice contents before
+  admitting a package for qualification.
+
 ## [0.1.0-preview.6] - 2026-12-18
 
 Pin-refresh and requalification release from commission

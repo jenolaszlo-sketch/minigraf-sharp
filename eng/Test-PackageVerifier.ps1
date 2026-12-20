@@ -89,9 +89,14 @@ function New-Tampered([scriptblock]$Mutate, [switch]$DuplicateNative) {
 # both Windows PowerShell (powershell.exe) and PowerShell 7 (pwsh).
 $psExe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
 
-function Test-Rejected([string]$name, [string]$path) {
-    & $psExe -NoProfile -ExecutionPolicy Bypass -File $verifyScript -PackagePath $path *> $null
-    Check ($LASTEXITCODE -ne 0) "tamper rejected: $name"
+function Test-Rejected([string]$name, [string]$path, [string]$expectedFinding = "") {
+    $output = & $psExe -NoProfile -ExecutionPolicy Bypass -File $verifyScript -PackagePath $path 2>&1
+    $exitCode = $LASTEXITCODE
+    $findingObserved = -not $expectedFinding -or @($output | Where-Object {
+        "$_" -eq "FAIL: $expectedFinding"
+    }).Count -gt 0
+    Check ($exitCode -ne 0 -and $findingObserved) "tamper rejected: $name"
+    if (-not $findingObserved) { $output | Write-Host }
 }
 
 try {
@@ -106,7 +111,7 @@ try {
             $bytes = [System.IO.File]::ReadAllBytes($p)
             $bytes[1000] = $bytes[1000] -bxor 0xFF
             [System.IO.File]::WriteAllBytes($p, $bytes)
-        })
+        }) "win-x64 native SHA-256 matches pinned metadata"
     Test-Rejected "replace native dll with garbage" (New-Tampered {
             param($d)
             [System.IO.File]::WriteAllBytes((Join-Path $d $nativeEntry), (New-Object byte[] 2048))
@@ -131,9 +136,30 @@ try {
     Test-Rejected "remove managed net10 dll" (New-Tampered { param($d) Remove-Item -LiteralPath (Join-Path $d "lib/net10.0/MinigrafSharp.dll") })
     Test-Rejected "remove LICENSE" (New-Tampered { param($d) Remove-Item -LiteralPath (Join-Path $d "LICENSE") })
     Test-Rejected "remove NOTICE" (New-Tampered { param($d) Remove-Item -LiteralPath (Join-Path $d "NOTICE") })
+    Test-Rejected "remove upstream MIT license" (New-Tampered {
+            param($d) Remove-Item -LiteralPath (Join-Path $d "LICENSES/minigraf-c/LICENSE-MIT")
+        }) "LICENSES/minigraf-c/LICENSE-MIT present"
+    Test-Rejected "remove applicable third-party notices" (New-Tampered {
+            param($d) Remove-Item -LiteralPath (Join-Path $d "THIRD-PARTY-NOTICES.txt")
+        }) "THIRD-PARTY-NOTICES.txt present"
+    Test-Rejected "stale native declaration" (New-Tampered {
+            param($d)
+            $file = Join-Path $d "NOTICE"
+            $notice = [IO.File]::ReadAllText($file)
+            $declaration = 'Pinned baseline: Minigraf v2.0.5, minigraf-c v2.0.5 (see native/upstream.json).'
+            [IO.File]::WriteAllText($file, ($notice -replace '(?m)^Pinned baseline:[^\r\n]*', $declaration))
+        }) "NOTICE native versions match native/upstream.json"
+    Test-Rejected "wrong repository revision" (New-Tampered {
+            param($d)
+            $file = Join-Path $d "MinigrafSharp.nuspec"
+            [xml]$nuspec = Get-Content -LiteralPath $file -Raw
+            $repository = $nuspec.SelectSingleNode("//*[local-name()='repository']")
+            $repository.SetAttribute("commit", ("0" * 40))
+            $nuspec.Save($file)
+        }) "package repository provenance matches the expected commit"
     Test-Rejected "add unexpected RID asset" (New-Tampered {
             param($d)
-            $dir = Join-Path $d "runtimes/linux-x64/native"
+            $dir = Join-Path $d "runtimes/linux-arm64/native"
             New-Item -ItemType Directory -Path $dir -Force | Out-Null
             [System.IO.File]::WriteAllBytes((Join-Path $dir "libminigraf.so"), (New-Object byte[] 16))
         })

@@ -39,7 +39,10 @@ That composition belongs to the application, not this package.
 
 ## 3. Upstream baseline
 
-Initial development baseline:
+The current distribution baseline is recorded in
+[native/upstream.json](../native/upstream.json) and summarized in
+[compatibility.md](compatibility.md). The following table records the original
+development baseline from October 2026.
 
 | Component | Baseline |
 | --- | --- |

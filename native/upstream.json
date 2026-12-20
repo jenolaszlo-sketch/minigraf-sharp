@@ -109,7 +109,7 @@
                                 "win-x64":  {
                                                 "rid":  "win-x64",
                                                 "binary":  "minigrafsharp_shim.dll",
-                                                "binary_sha256":  "9D4F46A870E57F34FFB01DF1DD516432DFEBB47FF76EAF8CB41D0C3BE25D6CD6",
+                                                "binary_sha256":  "14063B5B65446F2D7A690BEE9854525C3631A86A7235C02FB166F7FC7EFF874E",
                                                 "binary_bytes":  2361856,
                                                 "qualified":  true
                                             },

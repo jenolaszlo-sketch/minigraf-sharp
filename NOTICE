@@ -1,15 +1,19 @@
 MinigrafSharp
 Copyright (c) 2026 MinigrafSharp contributors
 
-MinigrafSharp is an independent .NET binding for Minigraf and is not
-currently an official Project Minigraf package. Minigraf is developed by
-Project Minigraf and its contributors.
+MinigrafSharp is an independently developed .NET binding for Minigraf.
+It is not an official or endorsed Project Minigraf package.
 
-Minigraf and minigraf-c are licensed under MIT OR Apache-2.0.
-Upstream: https://github.com/project-minigraf/minigraf
-C binding: https://github.com/project-minigraf/minigraf-c
-Pinned baseline: Minigraf v2.0.5, minigraf-c v2.0.5 (see native/upstream.json).
+The managed binding and the MiniGrafSharp-owned native shim are licensed under
+Apache-2.0. See LICENSE.
 
-MinigrafSharp itself is licensed under Apache-2.0 (see LICENSE).
-Redistributed native assets remain under their upstream MIT OR Apache-2.0
-terms; preserve the upstream license material when redistributing them.
+Pinned baseline: Minigraf v2.0.12, minigraf-c v2.0.12 (see native/upstream.json).
+Both upstream components are developed by Project Minigraf and its contributors.
+Their upstream license expression is MIT OR Apache-2.0. This distribution uses
+the MIT option for both components and includes both upstream license texts.
+Copyright (c) 2023-2026 Aditya Mukhopadhyay.
+See LICENSES/minigraf and LICENSES/minigraf-c.
+
+The official minigraf-c binary and the owned native shim incorporate Rust
+third-party code. See THIRD-PARTY-NOTICES.txt for component-specific terms
+and attribution.
