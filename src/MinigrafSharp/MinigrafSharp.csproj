@@ -29,7 +29,12 @@
     <None Include="../../LICENSE" Pack="true" PackagePath="/" />
     <None Include="../../NOTICE" Pack="true" PackagePath="/" />
     <None Include="../../THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="/" />
-    <None Include="../../LICENSES/**/*" Pack="true" PackagePath="LICENSES/%(RecursiveDir)" />
+    <None Include="../../LICENSES/minigraf/*" Pack="true" PackagePath="LICENSES/minigraf/" />
+    <None Include="../../LICENSES/minigraf-c/*" Pack="true" PackagePath="LICENSES/minigraf-c/" />
+    <None Include="../../LICENSES/rust-0ef1bc386/*" Pack="true" PackagePath="LICENSES/rust-0ef1bc386/" />
+    <None Include="../../LICENSES/rust-20ddd0171/*" Pack="true" PackagePath="LICENSES/rust-20ddd0171/" />
+    <None Include="../../LICENSES/rust-standard-library/*" Pack="true" PackagePath="LICENSES/rust-standard-library/" />
+    <None Include="../../LICENSES/rust-standard-library/licenses/*" Pack="true" PackagePath="LICENSES/rust-standard-library/licenses/" />
   </ItemGroup>
 
   <!-- Native runtime assets: the exact staged files qualification tested on

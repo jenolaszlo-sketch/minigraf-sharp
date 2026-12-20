@@ -7,7 +7,10 @@ engine was built with Rust 1.100.0 (0ef1bc386), and the owned shim with Rust
 1.100.1 (20ddd0171). Rust project copyright and dual-license texts are in
 LICENSES/rust-0ef1bc386 and LICENSES/rust-20ddd0171. The MIT route applies
 to the dual-licensed Rust project code. Separately licensed portions retain
-their own terms.
+their own terms. LICENSES/rust-standard-library contains the identical vendor
+standard-library copyright inventory and license texts shipped in both exact
+toolchain releases. The vendor inventory covers the standard-library build
+across supported targets and can list code absent from an individual binary.
 
 The component identifiers below name the exact crate sources in the applicable
 Cargo.lock. 'Engine' refers to minigraf-c's lockfile at

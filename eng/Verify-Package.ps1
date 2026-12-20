@@ -119,8 +119,14 @@ try {
         "LICENSES/minigraf-c/LICENSE-APACHE", "LICENSES/minigraf-c/LICENSE-MIT",
         "LICENSES/rust-0ef1bc386/COPYRIGHT", "LICENSES/rust-0ef1bc386/LICENSE-APACHE",
         "LICENSES/rust-0ef1bc386/LICENSE-MIT", "LICENSES/rust-20ddd0171/COPYRIGHT",
-        "LICENSES/rust-20ddd0171/LICENSE-APACHE", "LICENSES/rust-20ddd0171/LICENSE-MIT"
+        "LICENSES/rust-20ddd0171/LICENSE-APACHE", "LICENSES/rust-20ddd0171/LICENSE-MIT",
+        "LICENSES/rust-standard-library/COPYRIGHT-library.html"
     )
+    $rustLicenseNames = @(
+        "Apache-2.0", "BSD-2-Clause", "CC-BY-SA-4.0", "GCC-exception-3.1", "GPL-2.0-only",
+        "GPL-3.0-or-later", "ISC", "LLVM-exception", "MIT", "NCSA", "OFL-1.1", "Unicode-3.0"
+    )
+    $legalFiles += $rustLicenseNames | ForEach-Object { "LICENSES/rust-standard-library/licenses/$_.txt" }
     foreach ($path in $legalFiles) {
         $entry = $zip.GetEntry($path)
         Check ($null -ne $entry) "$path present"
@@ -146,7 +152,8 @@ try {
         "README.md" = @("Pinned baseline: Minigraf core $code$core$code, minigraf-c $code$binding$code")
         "docs/native-boundary.md" = @(
             "Pinned baseline: Minigraf core $code$core$code",
-            "($($upstream.minigraf.commit)), minigraf-c $code$binding$code"
+            "($code$($upstream.minigraf.commit)$code), minigraf-c $code$binding$code",
+            "($code$($upstream."minigraf-c".commit)$code). Full provenance"
         )
         "docs/compatibility.md" = @(
             "| Minigraf core | $code$core$code ",
