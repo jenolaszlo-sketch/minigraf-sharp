@@ -8,6 +8,10 @@ package and never copy the upstream Minigraf version number.
 - Correct the native attribution to Minigraf and minigraf-c v2.0.12.
   Published preview.5 and preview.6 both carried an older v2.0.5 notice.
 - Include the upstream license texts and a third-party notice for native code.
+- Attribute the Zig 0.17.1 toolchain runtime code (LLVM libunwind and
+  on-demand compiler-rt builtins) statically incorporated into the official
+  Linux engine binary by the upstream v2.0.12 release build, with the exact
+  license texts from that toolchain release.
 - Verify package provenance, native assets, and required notice contents before
   admitting a package for qualification.
 

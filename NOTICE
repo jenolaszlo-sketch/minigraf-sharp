@@ -15,5 +15,7 @@ Copyright (c) 2023-2026 Aditya Mukhopadhyay.
 See LICENSES/minigraf and LICENSES/minigraf-c.
 
 The official minigraf-c binary and the owned native shim incorporate Rust
-third-party code. See THIRD-PARTY-NOTICES.txt for component-specific terms
-and attribution.
+third-party code. The official Linux engine binary additionally incorporates
+Zig-provided runtime code (LLVM libunwind and on-demand compiler-rt builtins)
+from the Zig 0.17.1 toolchain used by the upstream Linux release build.
+See THIRD-PARTY-NOTICES.txt for component-specific terms and attribution.
