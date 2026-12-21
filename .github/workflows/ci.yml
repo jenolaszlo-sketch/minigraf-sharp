@@ -35,8 +35,14 @@ jobs:
   # the owned shim for this host and run both shim harnesses. Staging
   # (engine + shim) uploads as an artifact consumed by the pack job.
   dist:
+    # Release runs (main) reuse the qualified preview.6 staging so the
+    # published package keeps the qualified native payload byte for byte.
+    # The reuse step below fails closed: it re-verifies that native sources
+    # are unchanged since 7a73070 and that every staged binary hash-matches
+    # native/upstream.json before admitting it. A future native change must
+    # requalify and re-pin this gate explicitly.
     env:
-      REUSE_QUALIFIED_NATIVE: ${{ github.ref == 'refs/heads/commission/minigrafsharp-license-notice-and-packaging-correction-01' }}
+      REUSE_QUALIFIED_NATIVE: ${{ github.ref == 'refs/heads/commission/minigrafsharp-license-notice-and-packaging-correction-01' || github.ref == 'refs/heads/main' }}
     strategy:
       fail-fast: false
       matrix:
