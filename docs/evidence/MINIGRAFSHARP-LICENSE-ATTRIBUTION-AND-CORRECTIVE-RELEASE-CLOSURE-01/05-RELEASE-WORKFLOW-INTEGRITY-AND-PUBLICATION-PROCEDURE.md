@@ -1,4 +1,4 @@
-# 04 - Release Workflow Integrity and Exact-Artifact Publication Procedure
+# 05 - Release Workflow Integrity and Exact-Artifact Publication Procedure
 
 Commission: `MINIGRAFSHARP-LICENSE-ATTRIBUTION-AND-CORRECTIVE-RELEASE-CLOSURE-01`
 Date: 2026-12-21

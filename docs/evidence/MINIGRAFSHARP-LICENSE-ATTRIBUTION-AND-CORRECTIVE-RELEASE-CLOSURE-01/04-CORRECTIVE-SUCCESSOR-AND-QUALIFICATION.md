@@ -58,7 +58,7 @@ supplementary qualification covers what changed.
 |---|---|
 | CI run (commission branch) | [50914208585](https://github.com/jenolaszlo-sketch/minigraf-sharp/actions/runs/50914208585) (head `1ab5dba…`, run attempt 4; 11/11 jobs successful) |
 | CI result | **success** (format 1/1, dist 3/3 with staging-reuse gates, pack, consume 6/6 incl. NativeAOT net10.0 on all three RIDs) |
-| Package artifact | `MinigrafSharp.0.1.0-preview.7.nupkg` (7,124,955 bytes) |
+| Package artifact | `MinigrafSharp.0.1.0-preview.7.nupkg` (7,114,795 bytes) |
 | Package artifact SHA-256 | `99E3572FF1CEED20701EDFF5C28E80ED26B79279F56F8F85DD5CDDDD3AB807B1` |
 | Verify-Package result | **PASSED** (with the run's own staging artifacts: chain of custody intact; nuspec repository commit = `1ab5dba…`) |
 
